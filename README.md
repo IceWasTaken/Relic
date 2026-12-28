@@ -22,9 +22,7 @@ Contains 3 main modules:
   - ImGui (SpaiR)
   - Tinylog
   - Classgraph
-  - JOML
-  - ByteBuddy (JVM Agent)
-  
+  - JOML 
 
 ### Curio 
   - Heirloom
