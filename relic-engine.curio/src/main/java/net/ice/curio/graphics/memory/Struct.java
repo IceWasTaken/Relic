@@ -29,7 +29,6 @@ public abstract class Struct {
 
 		for(RecordComponent component : components) {
 			entries.add(StructEntry.fromRecordComponent(component));
-
 		}
 
 		if(structType == StructType.RAW) {
@@ -73,7 +72,7 @@ public abstract class Struct {
 		int stride = calculateStride();
 
 		if(structType == StructType.STD140) {
-			//bitwise, checks if lowest 4 bits are correct
+			//checks if lowest 4 bits are correct
 			int off = (stride & 15);
 			if(off != 0) {
 				int count = off / 4;

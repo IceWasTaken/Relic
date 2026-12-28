@@ -1,17 +1,16 @@
-#version 330
+#version 460
 
-layout (location=0) in vec2 inPos;
-layout (location=1) in vec2 inTextCoords;
-layout (location=2) in vec4 inColor;
+const vec2 scale = vec2(0.001563, -0.002778);
 
-out vec2 frgTextCoords;
-out vec4 frgColor;
+layout(location = 0) in vec2 position;
+layout(location = 1) in vec2 textureCoords;
+layout(location = 2) in vec4 color;
 
-uniform vec2 scale;
+layout(location = 0) out vec2 outTextureCoords;
+layout(location = 1) out vec4 outColor;
 
-void main()
-{
-    frgTextCoords = inTextCoords;
-    frgColor = inColor;
-    gl_Position = vec4(inPos * scale + vec2(-1.0, 1.0), 0.0, 1.0);
+void main() {
+    outTextureCoords = textureCoords;
+    outColor = color;
+    gl_Position = vec4(vec2(position * scale) + vec2(-1.0, 1.0), 0.0, 1.0);
 }

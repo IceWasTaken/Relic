@@ -1,17 +1,16 @@
 package net.ice.relic.core.model.material;
 
+import net.ice.curio.graphics.GraphicsContext;
 import net.ice.curio.graphics.memory.Struct;
 import net.ice.curio.graphics.memory.StructType;
 import net.ice.curio.graphics.object.resource.Texture;
-import net.ice.curio.library.opengl.object.resource.GLTexture;
+import net.ice.curio.library.stb.Bitmap;
 import net.ice.heirloom.color.RGBColor;
 import net.ice.heirloom.io.resource.Resource;
 import net.ice.relic.core.cache.TextureCache;
 import org.joml.Vector4f;
 import org.lwjgl.assimp.AIMaterial;
-import org.lwjgl.assimp.AIScene;
 import org.lwjgl.assimp.AIString;
-import org.lwjgl.assimp.AITexture;
 import org.lwjgl.system.MemoryStack;
 
 import java.io.File;
@@ -101,9 +100,23 @@ public class Material {
     }
 
     public void createTextures(TextureCache textureCache) {
-        this.albedoMap = albedoMapResource != Resource.EMPTY ? textureCache.createTexture(albedoMapResource) : null;
-        this.normalMap = normalMapResource != Resource.EMPTY ? textureCache.createTexture(normalMapResource) : null;
-        this.roughnessMap = roughnessMapResource != Resource.EMPTY ? textureCache.createTexture(roughnessMapResource) : null;
+        GraphicsContext context = GraphicsContext.getInstance();
+
+        this.albedoMap = albedoMapResource != Resource.EMPTY ? context.createTexture(albedoMapResource) : null;
+        this.normalMap = normalMapResource != Resource.EMPTY ? context.createTexture(normalMapResource) : null;
+        this.roughnessMap = roughnessMapResource != Resource.EMPTY ? context.createTexture(roughnessMapResource) : null;
+
+        if(albedoMap != null) {
+            textureCache.put(albedoMapResource, albedoMap);
+        }
+
+        if(normalMap != null) {
+            textureCache.put(normalMapResource, normalMap);
+        }
+
+        if(roughnessMap != null) {
+            textureCache.put(roughnessMapResource, roughnessMap);
+        }
     }
 
     private Map<MaterialColor, RGBColor> getMaterialColors() {
@@ -131,12 +144,26 @@ public class Material {
         this.materialIndex = materialIndex;
     }
 
-    public long getTextureHandle() {
-        return albedoMap != null ? albedoMap.getHandle() : 0L;
+    public Resource getAlbedoMapResource() {
+        return albedoMapResource;
     }
+
+    public Resource getNormalMapResource() {
+        return normalMapResource;
+    }
+
+    public Resource getRoughnessMapResource() {
+        return roughnessMapResource;
+    }
+
+    public long getTextureHandle() {
+        return albedoMap != null ? albedoMap.getHandle() : 0x00FF00FF;
+    }
+
     public long getNormalHandle() {
         return normalMap != null ? normalMap.getHandle() : 0L;
     }
+
     public long getRoughnessHandle() {
         return roughnessMap != null ? roughnessMap.getHandle() : 0L;
     }
@@ -155,8 +182,8 @@ public class Material {
 
     public static class MaterialStruct extends Struct {
 
-        public MaterialStruct(StructType structType) {
-            super(structType);
+        public MaterialStruct() {
+            super(StructType.STD430);
         }
 
         @Override
@@ -169,7 +196,10 @@ public class Material {
                 Vector4f specular,
                 float reflectance,
                 float roughnessFactor,
-                float metallicFactor
+                float metallicFactor,
+                int albedoIdx,
+                int normalIdx,
+                int pbrIdx
         ){}
     }
 }

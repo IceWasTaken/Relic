@@ -4,8 +4,13 @@ public abstract class Fence {
 
 	public abstract void waitSync();
 	public abstract void sync();
+	public abstract void destroy();
 
-	public Fence() {
+	public Fence(boolean signaled) {
 
+	}
+
+	public long getHandle() {
+		return 0;
 	}
 }

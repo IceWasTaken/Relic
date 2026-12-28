@@ -3,26 +3,26 @@ package net.ice.relic;
 import imgui.ImGui;
 import imgui.ImGuiIO;
 import net.ice.curio.Curio;
-import net.ice.curio.config.RendererConfig;
-import net.ice.curio.graphics.Renderer;
+import net.ice.curio.graphics.AbstractRenderer;
+import net.ice.curio.graphics.GraphicsContext;
 import net.ice.curio.input.Input;
 import net.ice.curio.input.enums.MouseButton;
 import net.ice.curio.window.Window;
 import net.ice.heirloom.application.Application;
 import net.ice.heirloom.application.ApplicationProperties;
 import net.ice.heirloom.register.RegistrationManager;
+import net.ice.relic.common.CrashScreen;
 import net.ice.relic.core.EngineState;
-import net.ice.relic.common.console.Console;
-import net.ice.relic.common.console.ConsoleItem;
-import net.ice.relic.common.console.register.Command;
-import net.ice.relic.common.console.register.CommandRegistry;
+import net.ice.relic.client.console.Console;
+import net.ice.relic.client.console.ConsoleItem;
+import net.ice.relic.client.console.register.Command;
+import net.ice.relic.client.console.register.CommandRegistry;
 import net.ice.relic.core.Timer;
 import net.ice.relic.core.cache.MaterialCache;
 import net.ice.relic.core.cache.ModelCache;
 import net.ice.relic.core.cache.TextureCache;
 import net.ice.relic.core.particle.ParticleSystem;
-import net.ice.relic.core.rendering.backend.opengl.renderers.GLRenderer;
-import net.ice.relic.core.rendering.backend.vulkan.VulkanRenderer;
+import net.ice.relic.core.rendering.Renderer;
 import net.ice.relic.core.scene.Scene;
 import org.joml.Vector2f;
 import org.tinylog.Logger;
@@ -47,11 +47,11 @@ public abstract class RelicApplication extends Application {
     protected final RegistrationManager registrationManager;
 
     protected final Curio curio;
-    protected final Renderer renderer;
+    protected final AbstractRenderer renderer;
 
-    protected final ModelCache modelCache;
-    protected final TextureCache textureCache;
-    protected final MaterialCache materialCache;
+    protected ModelCache modelCache;
+    protected TextureCache textureCache;
+    protected MaterialCache materialCache;
 
     protected ParticleSystem particleSystem;
 
@@ -60,7 +60,7 @@ public abstract class RelicApplication extends Application {
     protected abstract void render(RelicApplication application);
     protected abstract void cleanup(RelicApplication application);
 
-    protected RelicApplication(ApplicationProperties info) {
+    protected RelicApplication(ApplicationProperties info, GraphicsContext.Backend type) {
 	    super(info);
 
 		checkApplicationProperties(info);
@@ -69,12 +69,10 @@ public abstract class RelicApplication extends Application {
         this.clock = new Timer();
         this.registrationManager = new RegistrationManager();
 
-        this.curio = new Curio(this);
-        this.renderer = getRendererType(this);
+        this.curio = new Curio(this, type);
+        this.renderer = new Renderer(curio, this);
 
-        this.modelCache = new ModelCache();
-        this.textureCache = new TextureCache(curio.getGraphicsContext());
-        this.materialCache = new MaterialCache();
+
 
     }
 
@@ -85,13 +83,15 @@ public abstract class RelicApplication extends Application {
             cleanupApplication(this);
         } catch (Exception exception) {
             crashReport(exception);
+            new CrashScreen(exception);
+            throw exception;
         }
     }
 
     @Override
     protected void initApplication(Application application) {
         if(currentState != INITIALIZING) {
-            throw new IllegalStateException("[Relic]: Attempted initialization not in initializing state");
+            throw new IllegalStateException("Attempted initialization not in initializing state");
         }
 
         deleteOldCrashLogs();
@@ -104,12 +104,17 @@ public abstract class RelicApplication extends Application {
         ImGui.createContext();
 
         curio.init();
+
+        this.modelCache = new ModelCache();
+        this.textureCache = new TextureCache();
+        this.materialCache = new MaterialCache();
+
         renderer.init();
-        textureCache.init();
         clock.init();
         changeState(LOADING);
 
-        this.particleSystem = ParticleSystem.getInstance();
+        this.particleSystem = ParticleSystem.getInstance(curio.getGraphicsContext());
+
 
         init(this);
     }
@@ -135,7 +140,7 @@ public abstract class RelicApplication extends Application {
                 if(currentScene.getGUI() != null) {
                     handleGUI();
                 }
-                renderer.render();
+                renderer.render(clock.getDeltaTime());
             }
 
             curio.getWindow().update(clock.getDeltaTime());
@@ -165,7 +170,7 @@ public abstract class RelicApplication extends Application {
     private void changeState(EngineState state) {
         if(currentState != state) {
             currentState = state;
-            Logger.info("[Relic]: State changed to: " + currentState);
+            Logger.info("State changed to: " + currentState);
         }
     }
 
@@ -178,7 +183,7 @@ public abstract class RelicApplication extends Application {
     }
 
     private void crashReport(Exception exception) {
-        Logger.error("[Relic]: Error while running application: ", exception);
+        Logger.error("Error while running application: ", exception);
         File file;
         try {
             if((file = new File(System.currentTimeMillis() + "-crash.log")).createNewFile()) {
@@ -212,7 +217,6 @@ public abstract class RelicApplication extends Application {
                         writer.append(consoleItem.getData());
                     }
                 }
-                throw exception;
             }
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -220,18 +224,18 @@ public abstract class RelicApplication extends Application {
     }
 
     private void checkApplicationProperties(ApplicationProperties properties) {
-        Logger.info("[Relic]: Loading application: '{}'", properties.applicationName());
+        Logger.info("Loading application: '{}'", properties.applicationName());
 
         if(properties.targetVersion().isNewer(Relic.getVersion())) {
-            Logger.info("[Relic]: Application '{}' is expecting a newer engine version than current version. Expected: {} - Current: {}", properties.applicationName(), properties.targetVersion().toString(), Relic.getVersion());
+            Logger.info("Application '{}' is expecting a newer engine version than current version. Expected: {} - Current: {}", properties.applicationName(), properties.targetVersion().toString(), Relic.getVersion());
         }
 
         if(properties.targetVersion().isOlder(Relic.getVersion())) {
-            Logger.info("[Relic]: Application '{}' is expecting an older engine version than current version. Expected: {} - Current: {}", properties.applicationName(), properties.targetVersion().toString(), Relic.getVersion());
+            Logger.info("Application '{}' is expecting an older engine version than current version. Expected: {} - Current: {}", properties.applicationName(), properties.targetVersion().toString(), Relic.getVersion());
         }
 
         if(properties.debug()) {
-            Logger.info("[Relic]: Debugging for application '{}' enabled", properties.applicationName());
+            Logger.info("Debugging for application '{}' enabled", properties.applicationName());
         }
     }
 
@@ -241,25 +245,17 @@ public abstract class RelicApplication extends Application {
             files.forEach((path) -> {
                 if(path.getFileName().toString().endsWith("-crash.log")) {
                     String fileName = path.getFileName().toString();
-                    Logger.info("[Relic]: Deleting old crash log: {}", fileName);
+                    Logger.info("Deleting old crash log: {}", fileName);
                     if(path.toFile().delete()) {
-                        Logger.info("[Relic]: Deleted crash log: {}", fileName);
+                        Logger.info("Deleted crash log: {}", fileName);
                     } else {
-                        Logger.info("[Relic]: Failed to delete crash log: {}", fileName);
+                        Logger.info("Failed to delete crash log: {}", fileName);
                     }
                 }
             });
         } catch (Exception e) {
-            Logger.error("[Relic]: Error while attempting to delete old crash files:", e);
+            Logger.error("Error while attempting to delete old crash files:", e);
         }
-
-    }
-
-    private Renderer getRendererType(RelicApplication application) {
-            return switch(RendererConfig.getBackendType()) {
-                case VULKAN -> new VulkanRenderer(curio);
-                case OPENGL -> new GLRenderer(curio, application);
-            };
 
     }
 
@@ -271,7 +267,7 @@ public abstract class RelicApplication extends Application {
         return curio.getWindow();
     }
 
-    public Renderer getRenderer() {
+    public AbstractRenderer getRenderer() {
         return renderer;
     }
 

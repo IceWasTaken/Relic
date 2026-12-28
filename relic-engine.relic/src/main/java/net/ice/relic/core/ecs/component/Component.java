@@ -1,6 +1,7 @@
 package net.ice.relic.core.ecs.component;
 
 import net.ice.relic.core.ecs.entity.Entity;
+import net.ice.relic.core.scene.Scene;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -9,14 +10,13 @@ public abstract class Component {
 
     private boolean active;
 
-    public abstract void update(Entity entity, float deltaTime);
 
     public Component() {
     }
 
-    public void update() {
-
-    }
+    public void update() {}
+    public void update(Entity entity, float deltaTime) {}
+    public void update(Scene scene, Entity entity, float deltaTime) {}
 
     public static <T extends Component> int getType(Class<T> clazz) {
         return IDS.get(clazz);

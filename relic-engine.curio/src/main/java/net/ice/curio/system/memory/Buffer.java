@@ -6,15 +6,15 @@ import org.lwjgl.system.MemoryUtil;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-public abstract class Buffer<T> implements AutoCloseable {
+abstract class Buffer<T> implements AutoCloseable {
 
 	protected final ByteBuffer buffer;
 
 	protected abstract T readNew();
 	protected abstract T readInto(T existing);
 
-	public Buffer(Size bufferSize) {
-		this.buffer = MemoryUtil.memAlloc(bufferSize.getSize()).order(ByteOrder.nativeOrder());
+	public Buffer(int size) {
+		this.buffer = MemoryUtil.memAlloc(size).order(ByteOrder.nativeOrder());
 	}
 
 	public T get() {
@@ -68,55 +68,5 @@ public abstract class Buffer<T> implements AutoCloseable {
 	@Override
 	public void close() {
 		MemoryUtil.memFree(buffer);
-	}
-
-	public static class Size {
-		private int size;
-
-		public Size() {}
-
-		public Size addFloat(int count) {
-			size += Float.BYTES * count;
-			return this;
-		}
-
-		public Size addInt(int count) {
-			size += Integer.BYTES * count;
-			return this;
-		}
-
-		public Size addLong(int count) {
-			size += Long.BYTES * count;
-			return this;
-		}
-
-		public Size addShort(int count) {
-			size += Short.BYTES * count;
-			return this;
-		}
-
-		public Size addDouble(int count) {
-			size += Double.BYTES * count;
-			return this;
-		}
-
-		public Size addBoolean(int count) {
-			size += Integer.BYTES * count;
-			return this;
-		}
-
-		public Size addByte(int count) {
-			size += Byte.BYTES * count;
-			return this;
-		}
-
-		public Size arrayOf(int arrSize) {
-			size *= arrSize;
-			return this;
-		}
-
-		public int getSize() {
-			return size;
-		}
 	}
 }

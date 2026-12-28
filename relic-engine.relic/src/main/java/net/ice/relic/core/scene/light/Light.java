@@ -1,7 +1,7 @@
 package net.ice.relic.core.scene.light;
 
 import net.ice.heirloom.color.RGBColor;
-import net.ice.relic.core.rendering.DebugRenderable;
+import net.ice.relic.core.rendering.interfaces.DebugRenderable;
 import org.joml.Vector3f;
 
 public class Light implements DebugRenderable {

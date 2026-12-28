@@ -8,35 +8,21 @@ layout(location = 1) in flat uint materialIndex;
 
 out vec2 outFragColor;
 
-const int MAX_MATERIALS = 200;
+@import Material
 
-struct Material{
-    vec4 diffuse;
-    vec4 specular;
-    float reflectance;
-    float roughnessFactor;
-    float metallicFactor;
+layout(std430, binding = 1) readonly buffer MaterialBuffer {
+    Material materials[];
 };
 
-struct Map {
-    uint64_t albedoMap;
-    uint64_t normalMap;
-    uint64_t pbrMap;
-};
-
-layout(std430, binding = 5) buffer MaterialBuffer {
-    Material materials[MAX_MATERIALS];
-};
-
-layout(std430, binding = 6) buffer MapBuffer {
-    Map maps[MAX_MATERIALS];
+layout(std430, binding = 2) buffer MapBuffer {
+    uint64_t textures[];
 };
 
 void main() {
     Material material = materials[materialIndex];
     vec4 albedo;
 
-    uint64_t albedoMap = maps[materialIndex].albedoMap;
+    uint64_t albedoMap = textures[material.textureMapIdx];
 
     if(albedoMap != 0) {
         albedo = texture(sampler2D(albedoMap), textureCoords);
@@ -49,6 +35,8 @@ void main() {
     }
 
     float depth = (gl_FragCoord.z * 2.0) - 1;
+    //float depth = 0.5 * gl_FragCoord.z + 0.5;
+    //float depth = gl_FragCoord.z;
     float moment1 = depth;
     float moment2 = depth * depth;
 

@@ -13,23 +13,22 @@ layout (location = 3) out vec3 outBitangent;
 layout (location = 4) out vec2 outTextureCoords;
 layout (location = 5) out uint outMaterialIndex;
 
-struct Instance {
-    mat4 modelMatrix;
-    int materialIndex;
+@import Instance
+@import SceneInfo
+
+layout(std430, binding = 10) buffer InstanceBuffer {
+    Instance instances[];
 };
 
-uniform mat4 projectionMatrix;
-uniform mat4 viewMatrix;
-
-layout(std430, binding = 7) buffer InstanceBuffer {
-    Instance instances[];
+layout(std430, binding = 0) buffer SceneInfoBuffer {
+    SceneInfo sceneInfo;
 };
 
 void main() {
     Instance instance = instances[gl_BaseInstance + gl_InstanceID];
 
     vec4 worldPos = instance.modelMatrix * vec4(inPosition, 1);
-    gl_Position = projectionMatrix * viewMatrix * worldPos;
+    gl_Position = sceneInfo.projectionMatrix * sceneInfo.viewMatrix * worldPos;
     mat3 normal = transpose(inverse(mat3(instance.modelMatrix)));
 
     outPos = worldPos;

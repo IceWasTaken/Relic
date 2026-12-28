@@ -52,7 +52,7 @@ public class Entity {
         Entity entity = new Entity(name, this);
         children.add(entity);
 
-        EventManager.execute(new EntityEvent.onEntityCreate(entity));
+        EventManager.execute(new EntityEvent.OnEntityCreate(entity));
         entityModifyHook();
 
         return entity;
@@ -100,7 +100,7 @@ public class Entity {
     }
 
     private void entityModifyHook() {
-        EventManager.execute(new EntityEvent.onEntityModify(this));
+        EventManager.execute(new EntityEvent.OnEntityModify(this));
     }
 
     public List<Entity> getChildren() {

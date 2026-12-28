@@ -3,20 +3,18 @@ package net.ice.curio.library.glfw;
 import imgui.ImGui;
 import imgui.ImGuiIO;
 import net.ice.curio.Curio;
-import net.ice.curio.input.event.CursorEnterEvent;
-import net.ice.curio.input.event.CursorEvent;
-import net.ice.curio.input.event.KeyEvent;
-import net.ice.curio.input.event.MouseButtonEvent;
+import net.ice.curio.input.event.*;
 import net.ice.curio.library.glfw.enums.GLFWInitHint;
 import net.ice.curio.library.glfw.enums.GLFWPlatform;
 import net.ice.curio.library.glfw.enums.GLFWWindowHint;
 import net.ice.curio.library.glfw.enums.GLFWWindowHintValues;
-import net.ice.curio.library.glfw.events.*;
+import net.ice.curio.system.memory.Extent2DBuffer;
 import net.ice.curio.system.memory.Vector2fBuffer;
 import net.ice.curio.system.memory.Vector2iBuffer;
 import net.ice.curio.window.Window;
 import net.ice.curio.window.enums.WindowAttribute;
 import net.ice.heirloom.event.EventManager;
+import net.ice.heirloom.math.Extent2D;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
 import org.lwjgl.glfw.*;
@@ -24,19 +22,17 @@ import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.vulkan.VkInstance;
 import org.tinylog.Logger;
 
-import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 
 import static net.ice.curio.library.glfw.enums.GLFWInitHint.PLATFORM;
 import static org.lwjgl.glfw.Callbacks.glfwFreeCallbacks;
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.glfw.GLFWVulkan.glfwCreateWindowSurface;
-import static org.lwjgl.system.MemoryUtil.memFree;
 
 public class GLFWWindow extends Window {
 
     protected Vector2i windowSize = new Vector2i(1280, 720);
-    protected Vector2i framebufferSize = new Vector2i(0, 0);
+    protected Extent2D framebufferSize = new Extent2D(0, 0);
 
     protected boolean windowResized = false;
     protected boolean framebufferResized = false;
@@ -212,19 +208,27 @@ public class GLFWWindow extends Window {
         glfwSwapInterval(0);
     }
 
+    @Deprecated
     public void initHint(GLFWInitHint initHint, boolean value) {
         glfwInitHint(initHint.getGlfwEnum(), value ? 1 : 0);
     }
+
+    @Deprecated
     public void initHint(GLFWPlatform platform) {
         glfwInitHint(PLATFORM.getGlfwEnum(), platform.getGLFWEnum());
     }
 
+    @Deprecated
     public void windowHint(GLFWWindowHint hint, boolean value) {
         glfwWindowHint(hint.getGLFWEnum(), value ? 1 : 0);
     }
+
+    @Deprecated
     public void windowHint(GLFWWindowHint hint, int value) {
         glfwWindowHint(hint.getGLFWEnum(), value);
     }
+
+    @Deprecated
     public void windowHint(GLFWWindowHint hint, GLFWWindowHintValues value) {
         glfwWindowHint(hint.getGLFWEnum(), value.getGlfwEnum());
     }
@@ -237,6 +241,11 @@ public class GLFWWindow extends Window {
     @Override
     public void createSurface(VkInstance instance, LongBuffer buffer) {
         glfwCreateWindowSurface(instance, windowHandle, null, buffer);
+    }
+
+    @Override
+    public void init() {
+
     }
 
     public void resizeWindow(int width, int height) {
@@ -255,7 +264,7 @@ public class GLFWWindow extends Window {
     }
 
     @Override
-    public Vector2i getFramebufferSize() {
+    public Extent2D getFramebufferSize() {
         return framebufferSize;
     }
 
@@ -285,6 +294,11 @@ public class GLFWWindow extends Window {
         return false;
     }
 
+    @Override
+    public long getDisplayPointer() {
+        return 0;
+    }
+
     public Vector2i updateWindowSize() {
         try(Vector2iBuffer buffer = new Vector2iBuffer()) {
             GLFW.glfwGetWindowSize(windowHandle, buffer);
@@ -292,8 +306,8 @@ public class GLFWWindow extends Window {
         }
     }
 
-    public Vector2i updateFramebufferSize() {
-        try(Vector2iBuffer buffer = new Vector2iBuffer()) {
+    public Extent2D updateFramebufferSize() {
+        try(Extent2DBuffer buffer = new Extent2DBuffer()) {
             GLFW.glfwGetFramebufferSize(windowHandle, buffer);
             return buffer.get(framebufferSize);
         }
@@ -312,8 +326,6 @@ public class GLFWWindow extends Window {
 	        case CONTEXT_VERSION_MINOR -> GLFW_CONTEXT_VERSION_MINOR;
 	        case CONTEXT_PROFILE -> GLFW_OPENGL_PROFILE;
 			case CONTEXT_DEBUG -> GLFW_CONTEXT_DEBUG;
-			case DEPTH_BITS -> GLFW_DEPTH_BITS;
-	        case STENCIL_BITS -> GLFW_STENCIL_BITS;
         };
     }
 

@@ -8,8 +8,11 @@ public final class GLFence extends Fence {
 
 	private long handle = 0;
 
-	public GLFence() {
-
+	public GLFence(boolean signaled) {
+		super(signaled);
+		if(signaled) {
+			sync();
+		}
 	}
 
 	@Override
@@ -23,5 +26,10 @@ public final class GLFence extends Fence {
 	@Override
 	public void sync() {
 		this.handle = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+	}
+
+	@Override
+	public void destroy() {
+		waitSync();
 	}
 }

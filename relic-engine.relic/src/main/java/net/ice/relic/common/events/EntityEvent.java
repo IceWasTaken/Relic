@@ -6,7 +6,7 @@ import net.ice.relic.core.ecs.entity.Entity;
 
 public class EntityEvent {
 
-	public record onEntityCreate(Entity entity) implements Event {
+	public record OnEntityCreate(Entity entity) implements Event {
 
 		@Override
 		public void register(EventRegistry registry) {
@@ -14,7 +14,8 @@ public class EntityEvent {
 		}
 
 	}
-	public record onEntityModify(Entity entity) implements Event {
+
+	public record OnEntityModify(Entity entity) implements Event {
 
 		@Override
 		public void register(EventRegistry registry) {
@@ -22,7 +23,7 @@ public class EntityEvent {
 		}
 
 	}
-	public record onEntityDelete(Entity entity) implements Event {
+	public record OnEntityDelete(Entity entity) implements Event {
 
 		@Override
 		public void register(EventRegistry registry) {

@@ -11,7 +11,9 @@ layout(location = 1) in flat uint inMaterialIndex[];
 layout(location = 0) out vec2 outTextCoords;
 layout(location = 1) out flat uint outMaterialIndex;
 
-uniform mat4 projViewMatrices[3];
+layout(std140, binding = 0) uniform ProjBuffer {
+    mat4 projViewMatrices[3];
+};
 
 void main() {
 

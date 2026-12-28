@@ -28,16 +28,6 @@ dependencies {
     implementation "org.lwjgl:lwjgl"
     runtimeOnly "org.lwjgl:lwjgl::$lwjglNatives"
 
-
-
-    implementation "org.lwjgl:lwjgl-opengl"
-    runtimeOnly "org.lwjgl:lwjgl-opengl::$lwjglNatives"
-
-    implementation "org.lwjgl:lwjgl-vulkan"
-
-    implementation "org.lwjgl:lwjgl-shaderc"
-    runtimeOnly "org.lwjgl:lwjgl-shaderc::$lwjglNatives"
-
     implementation "org.lwjgl:lwjgl-assimp"
     runtimeOnly "org.lwjgl:lwjgl-assimp::$lwjglNatives"
 
@@ -54,7 +44,7 @@ dependencies {
 }
 
 application {
-    mainClass = 'net.ice.relic.common.test.OpenGLTest'
+    mainClass = 'net.ice.relic.client.test.OpenGLTest'
 }
 
 jar {
@@ -63,7 +53,7 @@ jar {
     }
     manifest {
         attributes(
-                'Main-Class': 'net.ice.relic.common.test.OpenGLTest'
+                'Main-Class': 'net.ice.relic.client.test.OpenGLTest'
         )
     }
 }
@@ -85,34 +75,6 @@ tasks.named('jar') {
 tasks.named('run', JavaExec) {
     workingDir = System.getProperty("user.dir")
 }
-
-tasks.register('buildAgent', Jar) {
-    group = 'build'
-    description = 'Generates manifest and builds a ByteBuddy agent'
-
-    archiveClassifier = 'agent'
-
-    manifest {
-        attributes(
-                'Premain-Class': 'net.ice.relic.agent.RelicAgent',
-                'Agent-Class': 'net.ice.relic.agent.RelicAgent',
-                'Can-Redefine-Classes': 'true',
-                'Can-Retransform-Classes': 'true'
-        )
-    }
-
-    from sourceSets.main.output
-
-    dependsOn configurations.runtimeClasspath
-    from {
-        configurations.runtimeClasspath.findAll { it.name.endsWith('jar') }.collect { zipTree(it) }
-    } {
-        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
-    }
-
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-}
-
 
 tasks.named('distZip') {
     enabled = false

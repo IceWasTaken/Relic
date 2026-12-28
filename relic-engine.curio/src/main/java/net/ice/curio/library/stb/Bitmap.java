@@ -23,7 +23,7 @@ public class Bitmap {
         this.resource = resource;
 
         try(MemoryStack stack = MemoryStack.stackPush()) {
-            Logger.debug("[Bitmap] Loading bitmap: {}", resource.getAsPath());
+            Logger.debug("Loading bitmap: {}", resource.getAsPath());
 
             IntBuffer widthBuffer = stack.mallocInt(1);
             IntBuffer heightBuffer = stack.mallocInt(1);
@@ -49,7 +49,9 @@ public class Bitmap {
     }
 
     public void cleanup() {
-        stbi_image_free(data);
+        if(data != null) {
+            stbi_image_free(data);
+        }
     }
 
     public boolean isTransparent() {

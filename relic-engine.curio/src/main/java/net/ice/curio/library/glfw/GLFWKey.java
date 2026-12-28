@@ -1,7 +1,7 @@
 package net.ice.curio.library.glfw;
 
+import net.ice.curio.input.Input;
 import net.ice.curio.input.enums.Key;
-import net.ice.curio.input.enums.Action;
 import net.ice.curio.input.enums.MouseButton;
 
 import static net.ice.curio.input.enums.Key.*;
@@ -147,12 +147,12 @@ public class GLFWKey {
 		};
 	}
 
-	public static Action toAction(int action) {
+	public static Input.Action toAction(int action) {
 		return switch(action) {
-			case GLFW_PRESS -> Action.PRESS;
-			case GLFW_RELEASE -> Action.RELEASE;
-			case GLFW_REPEAT -> Action.HOLD;
-			default -> Action.UNKNOWN;
+			case GLFW_PRESS -> Input.Action.PRESS;
+			case GLFW_RELEASE -> Input.Action.RELEASE;
+			case GLFW_REPEAT -> Input.Action.HOLD;
+			default -> Input.Action.UNKNOWN;
 		};
 	}
 

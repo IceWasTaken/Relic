@@ -1,10 +1,11 @@
 package net.ice.curio.library.glfw;
 
-import net.ice.curio.config.GLFWConfig;
+import net.ice.curio.config.WindowConfig;
 import net.ice.curio.library.glfw.enums.GLFWPlatform;
 
 import static net.ice.curio.system.SystemInfo.getOSType;
 
+@Deprecated
 public class GLFWWindowProperties {
 
     private String title = "Untitled";
@@ -26,7 +27,7 @@ public class GLFWWindowProperties {
             }
 
             case LINUX -> {
-                if(!GLFWConfig.shouldGlfwUseX11()) {
+                if(!WindowConfig.shouldForceWayland()) {
                     return GLFWPlatform.WAYLAND;
                 } else {
                     return GLFWPlatform.X11;

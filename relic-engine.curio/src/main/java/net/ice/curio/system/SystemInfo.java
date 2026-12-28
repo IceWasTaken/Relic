@@ -1,25 +1,17 @@
 package net.ice.curio.system;
 
-import net.ice.curio.system.enums.JavaLTSVersion;
-import net.ice.curio.system.enums.OSArchitecture;
-import net.ice.curio.system.enums.OSType;
-import org.lwjgl.system.MemoryStack;
 import org.tinylog.Logger;
 
 import java.time.ZoneId;
 import java.util.Locale;
 
-import static net.ice.curio.system.enums.OSArchitecture.*;
-import static org.lwjgl.opengl.ARBFramebufferNoAttachments.*;
-import static org.lwjgl.opengl.ARBShaderStorageBufferObject.*;
-import static org.lwjgl.opengl.GL11.glGetIntegerv;
-import static org.lwjgl.opengl.GL41C.*;
-import static org.lwjgl.opengl.GL42.GL_MAX_IMAGE_UNITS;
+import static net.ice.curio.system.SystemInfo.OSArchitecture.*;
+
 
 
 public class SystemInfo {
 
-    private final OSType osType;
+    private final OperatingSystem operatingSystem;
     private final String osVersion;
 
     private final JavaLTSVersion javaVersion;
@@ -33,7 +25,7 @@ public class SystemInfo {
     private final ZoneId timezone;
 
     public SystemInfo() {
-        this.osType = getOSType();
+        this.operatingSystem = getOSType();
         this.osVersion = System.getProperty("os.version");
 
         this.javaVersion = getJavaVersion();
@@ -66,22 +58,22 @@ public class SystemInfo {
 
     }
 
-    public static OSType getOSType() {
+    public static OperatingSystem getOSType() {
         String os = System.getProperty("os.name", "generic");
 
         if(os != null) {
             os = os.toLowerCase(Locale.ENGLISH);
             if(os.startsWith("windows")) {
-                return OSType.WINDOWS;
+                return OperatingSystem.WINDOWS;
             } else if (os.startsWith("mac") || os.startsWith("macos")) {
-                return OSType.MAC;
+                return OperatingSystem.MAC;
             } else if (os.startsWith("linux")) {
-                return OSType.LINUX;
+                return OperatingSystem.LINUX;
             } else {
-                return OSType.OTHER;
+                return OperatingSystem.OTHER;
             }
         }
-        return OSType.UNKNOWN_OR_NULL;
+        return OperatingSystem.UNKNOWN_OR_NULL;
     }
 
     public static OSArchitecture getOSArchitecture() {
@@ -142,63 +134,36 @@ public class SystemInfo {
         Logger.info("Unused memory: {} MB.", memoryMB);
     }
 
-    public static void logGLInfo() {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            System.out.print("\n");
-            Logger.info("------------ OpenGL INFO ------------");
-            Logger.info("OpenGL Version: " + glGetString(GL_VERSION));
-            Logger.info("OpenGL Renderer: " + glGetString(GL_RENDERER));
-            Logger.info("OpenGL Vendor: " + glGetString(GL_VENDOR));
-            Logger.info("OpenGL Shading Language Version: " + glGetString(GL_SHADING_LANGUAGE_VERSION));
-            Logger.info("-------------------------------------\n");
-            Logger.info("-------- OpenGL Texture Max Values --------");
-            Logger.info("GL_MAX_TEXTURE_SIZE: " + getIntegerValue(GL_MAX_TEXTURE_SIZE));
-            Logger.info("GL_MAX_3D_TEXTURE_SIZE: " + getIntegerValue(GL_MAX_3D_TEXTURE_SIZE));
-            Logger.info("GL_MAX_CUBE_MAP_TEXTURE_SIZE: " + getIntegerValue(GL_MAX_CUBE_MAP_TEXTURE_SIZE));
-            Logger.info("GL_MAX_ARRAY_TEXTURE_LAYERS: " + getIntegerValue(GL_MAX_ARRAY_TEXTURE_LAYERS));
-            Logger.info("GL_MAX_TEXTURE_BUFFER_SIZE: " + getIntegerValue(GL_MAX_TEXTURE_BUFFER_SIZE));
-            Logger.info("GL_MAX_TEXTURE_IMAGE_UNITS: " + getIntegerValue(GL_MAX_TEXTURE_IMAGE_UNITS));
-            Logger.info("GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS: " + getIntegerValue(GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS));
-            Logger.info("GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS: " + getIntegerValue(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS));
-            Logger.info("GL_MAX_TEXTURE_LOD_BIAS: " + getIntegerValue(GL_MAX_TEXTURE_LOD_BIAS));
-            Logger.info("GL_MAX_TESS_GEN_LEVEL: " + getIntegerValue(GL_MAX_TESS_GEN_LEVEL));
-            Logger.info("GL_MAX_IMAGE_UNITS: " + getIntegerValue(GL_MAX_IMAGE_UNITS));
-            Logger.info("-------------------------------------\n");
-            Logger.info("-------- OpenGL Shader Max Values --------");
-            Logger.info("GL_MAX_VERTEX_ATTRIBS: " + getIntegerValue(GL_MAX_VERTEX_ATTRIBS));
-            Logger.info("GL_MAX_VERTEX_UNIFORM_COMPONENTS: " + getIntegerValue(GL_MAX_VERTEX_UNIFORM_COMPONENTS));
-            Logger.info("GL_MAX_VERTEX_UNIFORM_VECTORS: " + getIntegerValue(GL_MAX_VERTEX_UNIFORM_VECTORS));
-            Logger.info("GL_MAX_VERTEX_OUTPUT_COMPONENTS: " + getIntegerValue(GL_MAX_VERTEX_OUTPUT_COMPONENTS));
-            Logger.info("GL_MAX_FRAGMENT_UNIFORM_COMPONENTS: " + getIntegerValue(GL_MAX_FRAGMENT_UNIFORM_COMPONENTS));
-            Logger.info("GL_MAX_FRAGMENT_UNIFORM_VECTORS: " + getIntegerValue(GL_MAX_FRAGMENT_UNIFORM_VECTORS));
-            Logger.info("GL_MAX_FRAGMENT_INPUT_COMPONENTS: " + getIntegerValue(GL_MAX_FRAGMENT_INPUT_COMPONENTS));
-            Logger.info("GL_MAX_GEOMETRY_SHADER_INVOCATIONS: " + getIntegerValue(GL_MAX_GEOMETRY_SHADER_INVOCATIONS));
-            Logger.info("GL_MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS: " + getIntegerValue(GL_MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS));
-            Logger.info("GL_MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS: " + getIntegerValue(GL_MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS));
-            Logger.info("GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS: " + getIntegerValue(GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS));
-            Logger.info("GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS: " + getIntegerValue(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS));
-            Logger.info("GL_MAX_FRAGMENT_SHADER_STORAGE_BLOCKS: " + getIntegerValue(GL_MAX_FRAGMENT_SHADER_STORAGE_BLOCKS));
-            Logger.info("GL_MAX_SHADER_STORAGE_BLOCK_SIZE: " + getIntegerValue(GL_MAX_SHADER_STORAGE_BLOCK_SIZE));
-            Logger.info("-------------------------------------\n");
-            Logger.info("-------- Framebuffer Limits --------");
-            Logger.info("GL_MAX_COLOR_ATTACHMENTS: " + getIntegerValue(GL_MAX_COLOR_ATTACHMENTS));
-            Logger.info("GL_MAX_FRAMEBUFFER_WIDTH: " + getIntegerValue(GL_MAX_FRAMEBUFFER_WIDTH));
-            Logger.info("GL_MAX_FRAMEBUFFER_HEIGHT: " + getIntegerValue(GL_MAX_FRAMEBUFFER_HEIGHT));
-            Logger.info("GL_MAX_FRAMEBUFFER_SAMPLES: " + getIntegerValue(GL_MAX_FRAMEBUFFER_SAMPLES));
-            Logger.info("GL_MAX_FRAMEBUFFER_LAYERS: " + getIntegerValue(GL_MAX_FRAMEBUFFER_LAYERS));
-            Logger.info("GL_MAX_RENDERBUFFER_SIZE: " + getIntegerValue(GL_MAX_RENDERBUFFER_SIZE));
-            Logger.info("-------------------------------------\n");
-            Logger.info("-------- Shader Storage Info --------");
-            Logger.info("GL_MAX_SHADER_STORAGE_BLOCK_SIZE: " + getIntegerValue(GL_MAX_SHADER_STORAGE_BLOCK_SIZE));
-            Logger.info("-------------------------------------\n");
-        } catch (Exception e) {
-            Logger.error("Error retrieving OpenGL information", e);
+
+
+    public enum JavaLTSVersion {
+
+        JAVA_25,
+        JAVA_21,
+        JAVA_17,
+        JAVA_11,
+        NON_LTS_VERSION
+
+    }
+
+    public enum OSArchitecture {
+        AMD64("x86_64"),
+        ARM64("aarch64"),
+        x86("IA-32"),
+        UNKNOWN("unknown");
+
+        public String alias;
+
+        OSArchitecture(String alias) {
+            this.alias = alias;
         }
     }
 
-    private static int getIntegerValue(int parameter) {
-        int[] value = new int[1];
-        glGetIntegerv(parameter, value);
-        return value[0];
+    public enum OperatingSystem {
+        WINDOWS,
+        MAC,
+        LINUX,
+        OTHER,
+        UNKNOWN_OR_NULL
     }
 }

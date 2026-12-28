@@ -1,39 +1,15 @@
 #version 460
 
 const int SHADOW_MAP_CASCADE_COUNT = 3;
-const int DEBUG_SHADOWS = 0;
 const float PI = 3.1459265359;
 
 layout(location = 0) in vec2 inTextureCoord;
 layout(location = 0) out vec4 outFragColor;
 
-struct Light {
-    vec3 position;
-    float intensity;
-
-    vec3 color;
-    int directional;
-};
-
-struct Fog {
-    vec3 color;
-    int activeFog;
-    float density;
-};
-struct CascadeShadow {
-    mat4 shadowProjectionMatrix;
-    vec4 splitDistance;
-};
-
-struct SceneInfo {
-    mat4 projectionMatrix;
-    mat4 viewMatrix;
-    vec3 cameraPos;
-    int lightCount;
-    vec3 ambientLightColor;
-    float ambientLightStrength;
-};
-
+@import Light
+@import Fog
+@import CascadeShadow
+@import SceneInfo
 
 layout(binding = 0) uniform sampler2D posSampler;
 layout(binding = 1) uniform sampler2D albedoSampler;
@@ -41,13 +17,17 @@ layout(binding = 2) uniform sampler2D normalSampler;
 layout(binding = 3) uniform sampler2D pbrSampler;
 layout(binding = 4) uniform sampler2DArray shadowSampler;
 
-layout(std430, binding = 8) buffer SceneInfoBuffer {
+layout(std430, binding = 0) readonly buffer SceneInfoBuffer {
     SceneInfo sceneInfo;
 };
 
-uniform Fog fog;
-uniform Light lights[200];
-uniform CascadeShadow shadows[3];
+layout(std140, binding = 1) uniform LightBuffer {
+    Light lights[1000];
+};
+
+layout(std140, binding = 2) uniform ShadowBuffer {
+    CascadeShadow shadows[3];
+};
 
 float chebyshevUpperBound(vec2 moments, float t) {
     //fully lit if current fragment is close to light
@@ -73,6 +53,7 @@ float calculateVisibility(vec4 worldPosition, uint cascadeIndex) {
     shadowMapPosition /= shadowMapPosition.w;
 
     vec2 uv = shadowMapPosition.xy * 0.5 + 0.5;
+    //vec2 uv = vec2(shadowMapPosition.x * 0.5 + 0.5, (-shadowMapPosition.y) * 0.5 + 0.5);
     float depth = shadowMapPosition.z;
     vec2 moments = texture(shadowSampler, vec3(uv, cascadeIndex)).rg;
 
@@ -168,8 +149,7 @@ vec3 calculateDirectionalLight(Light light, vec3 V, vec3 N, vec3 F0, vec3 albedo
 }
 
 
-void main()
-{
+void main() {
     vec3 albedo = texture(albedoSampler, inTextureCoord).rgb;
     vec3 normal = texture(normalSampler, inTextureCoord).rgb;
     vec4 worldPosW = texture(posSampler, inTextureCoord);
@@ -208,24 +188,17 @@ void main()
     vec3 ambient = sceneInfo.ambientLightColor * albedo * sceneInfo.ambientLightStrength;
     outFragColor = vec4(Lo * shadow + ambient, 1.0f);
 
-    if (DEBUG_SHADOWS == 1) {
-        switch (cascadeIndex) {
-            case 0:
-                outFragColor.rgb *= vec3(1.0f, 0.25f, 0.25f);
-                break;
-            case 1:
-                outFragColor.rgb *= vec3(0.25f, 1.0f, 0.25f);
-                break;
-            case 2:
-                outFragColor.rgb *= vec3(0.25f, 0.25f, 1.0f);
-                break;
-            default:
-                outFragColor.rgb *= vec3(1.0f, 1.0f, 0.25f);
-                break;
-        }
-    }
+    //outFragColor = texture(shadowSampler, vec3(inTextureCoord, 0));
+
+    //testing
+    //outFragColor.x = floor(outFragColor.x * 31.0 + 0.5) / 31.0;
+    //outFragColor.y = floor(outFragColor.y * 63.0 + 0.5) / 63.0;
+    //outFragColor.z = floor(outFragColor.z * 31.0 + 0.5) / 31.0;
+
 
     //if (fog.activeFog == 1) {
     //fragColor = calcFog(view_pos, fragColor, fog, ambientLight.color, directionalLight);
     //}
+
+
 }

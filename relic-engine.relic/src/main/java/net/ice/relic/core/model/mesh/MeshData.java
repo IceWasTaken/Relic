@@ -1,7 +1,7 @@
 package net.ice.relic.core.model.mesh;
 
-import net.ice.curio.library.opengl.object.GLBuffer;
-import net.ice.relic.core.physics.AABB;
+import net.ice.curio.graphics.object.resource.Buffer;
+import net.ice.relic.core.physics.collision.AABB;
 
 public class MeshData {
 
@@ -69,7 +69,8 @@ public class MeshData {
         return indices.length * 4;
     }
 
-    public void populateBufferWithMesh(GLBuffer meshesBuffer) {
+    public int populateBufferWithMesh(Buffer meshesBuffer) {
+        int size = 0;
         int rows = positions.length / 3;
         for (int row = 0; row < rows; row++) {
             int startPos = row * 3;
@@ -88,7 +89,9 @@ public class MeshData {
             meshesBuffer.putFloat(bitangents[startPos + 2]);
             meshesBuffer.putFloat(textureCoords[startTextCoord]);
             meshesBuffer.putFloat(textureCoords[startTextCoord + 1]);
+            size += 56;
         }
+        return size;
     }
 
     public float[] getPositions() {

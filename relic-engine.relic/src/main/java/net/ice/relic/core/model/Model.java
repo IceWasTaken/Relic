@@ -2,7 +2,6 @@ package net.ice.relic.core.model;
 
 import net.ice.relic.core.ecs.entity.Entity;
 import net.ice.relic.core.model.mesh.MeshData;
-import net.ice.relic.core.rendering.backend.opengl.depricated.model.Animation;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -2,7 +2,7 @@
 
 layout (location = 0) in vec2 outTextureCoord;
 
-uniform sampler2D swap;
+layout(binding = 0) uniform sampler2D swap;
 
 out vec4 fragColor;
 

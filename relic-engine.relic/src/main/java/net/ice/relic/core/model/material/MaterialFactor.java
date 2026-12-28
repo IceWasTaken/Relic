@@ -1,6 +1,6 @@
 package net.ice.relic.core.model.material;
 
-//mostly just properties taken from org.lwjgl.assimp.Assimp
+///mostly just properties taken from {@link org.lwjgl.assimp.Assimp}
 public enum MaterialFactor {
 
 	METALLIC_FACTOR,

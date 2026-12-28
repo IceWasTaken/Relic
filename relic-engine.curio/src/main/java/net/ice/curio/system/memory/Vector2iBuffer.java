@@ -5,7 +5,7 @@ import org.joml.Vector2i;
 public class Vector2iBuffer extends Buffer<Vector2i> {
 
 	public Vector2iBuffer() {
-		super(new Size().addInt(2));
+		super(2 * Integer.BYTES);
 	}
 
 	@Override

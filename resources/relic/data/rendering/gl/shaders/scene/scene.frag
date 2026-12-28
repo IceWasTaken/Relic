@@ -15,34 +15,22 @@ layout (location = 1) out vec4 outAlbedo;
 layout (location = 2) out vec4 outNormal;
 layout (location = 3) out vec4 outPBR;
 
-struct Material {
-    vec4 diffuse;
-    vec4 specular;
-    float reflectance;
-    float roughnessFactor;
-    float metallicFactor;
-};
+@import Material
 
-struct Map {
-    uint64_t albedoMap;
-    uint64_t normalMap;
-    uint64_t pbrMap;
-};
-
-layout(std430, binding = 5) buffer MaterialBuffer {
+layout(std430, binding = 1) buffer MaterialBuffer {
     Material materials[];
 };
 
-layout(std430, binding = 6) buffer MapBuffer {
-    Map maps[];
+layout(std430, binding = 2) buffer MapBuffer {
+    uint64_t textures[];
 };
 
 
 vec3 calculateNormals(Material material, vec3 normal, vec2 textCoords, mat3 TBN) {
     vec3 newNormal = normal;
 
-    if(maps[materialIndex].normalMap != 0) {
-        newNormal = texture(sampler2D(maps[materialIndex].normalMap), textCoords).rgb;
+    if(textures[material.normalMapIdx] != 0) {
+        newNormal = texture(sampler2D(textures[material.normalMapIdx]), textCoords).rgb;
         newNormal = normalize(newNormal * 2.0 - 1.0);
         newNormal = normalize(TBN * newNormal);
     }
@@ -55,11 +43,11 @@ void main() {
 
     Material material = materials[materialIndex];
 
-    uint64_t albedoMap = maps[materialIndex].albedoMap;
-    uint64_t normalMap = maps[materialIndex].normalMap;
-    uint64_t pbrMap = maps[materialIndex].pbrMap;
+    uint64_t albedoMap = textures[material.textureMapIdx];
+    uint64_t normalMap = textures[material.normalMapIdx];
+    uint64_t pbrMap = textures[material.pbrMapIdx];
 
-    if(albedoMap != 0u) {
+    if(albedoMap > 0) {
         outAlbedo = texture(sampler2D(albedoMap), textureCoords);
     } else {
         outAlbedo = material.diffuse;

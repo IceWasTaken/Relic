@@ -1,5 +1,6 @@
 package net.ice.curio.graphics.object;
 
+@Deprecated
 public abstract class Viewport {
 
 	public static final float MIN_DEPTH = 1.0f;

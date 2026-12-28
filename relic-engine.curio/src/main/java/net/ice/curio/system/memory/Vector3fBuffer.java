@@ -5,7 +5,7 @@ import org.joml.Vector3f;
 public class Vector3fBuffer extends Buffer<Vector3f> implements AutoCloseable {
 
 	public Vector3fBuffer() {
-		super(new Size().addFloat(3));
+		super(3 * Float.BYTES);
 	}
 
 	@Override

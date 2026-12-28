@@ -8,7 +8,22 @@ package net.ice.heirloom;
  *     <li>Patch</li>
  * </ul>
  */
-public record Version(int major, int minor, int patch) implements Comparable<Version> {
+public record Version(int major, int minor, int patch, String versionString) implements Comparable<Version> {
+
+    //https://semver.org/
+    public static final String VERSION_REGEX = "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$";
+
+    /**
+     * Instantiates a new Version object with automatic versionString generation.
+     *
+     * @param major The major version.
+     * @param minor The minor version.
+     * @param patch The patch version.
+     */
+    public Version(int major, int minor, int patch) {
+        this(major, minor, patch, major + "." + minor + "." + patch);
+    }
+
 
     /**
      * Instantiates a new Version object with only major and minor fields.
@@ -97,14 +112,27 @@ public record Version(int major, int minor, int patch) implements Comparable<Ver
         return compareTo(other) < 0;
     }
 
+    public boolean isValidString() {
+        return versionString.matches(VERSION_REGEX);
+    }
+
     public String toString() {
-        return major + "." + minor + "." + patch;
+        return versionString;
     }
 
     @Override
     public boolean equals(Object obj) {
-        if (obj instanceof Version(int major1, int minor1, int patch1)) {
-            return major1 == major && minor1 == minor && patch1 == patch;
+        if (obj instanceof Version version) {
+            return version.major == major && version.minor == minor && version.patch == patch;
+        }
+        return false;
+    }
+
+    public boolean equalsStr(Object object) {
+        if(object instanceof Version version) {
+            if(version.versionString.equals(this.versionString)) {
+                return equals(version);
+            }
         }
         return false;
     }

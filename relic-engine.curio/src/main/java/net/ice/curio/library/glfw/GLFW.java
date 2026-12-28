@@ -1,5 +1,6 @@
 package net.ice.curio.library.glfw;
 
+import net.ice.curio.system.memory.Extent2DBuffer;
 import net.ice.curio.system.memory.Vector2fBuffer;
 import net.ice.curio.system.memory.Vector2iBuffer;
 import org.lwjgl.system.Checks;
@@ -16,7 +17,7 @@ public class GLFW {
 		nglfwGetWindowSize(window, buff.memAddress(0), buff.memAddress(4));
 	}
 
-	public static void glfwGetFramebufferSize(long window, Vector2iBuffer buff) {
+	public static void glfwGetFramebufferSize(long window, Extent2DBuffer buff) {
 		if(Checks.CHECKS){
 			buff.checkSafe(2);
 		}

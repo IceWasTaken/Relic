@@ -20,10 +20,10 @@ public class Surface {
     private long vkSurface;
 
     public Surface(VulkanContext context) {
-        Logger.info("[Surface]: Creating surface");
+        Logger.info("Creating surface");
         try(MemoryStack stack = MemoryStack.stackPush()) {
             LongBuffer surface = stack.mallocLong(1);
-            context.getCurio().getWindow().createSurface(context.getInstance().getVkInstance(), surface);
+            context.getCurio().getWindow().createSurface(context.getVkInstance().getVkInstance(), surface);
 
             this.vkSurface = surface.get(0);
 
@@ -34,7 +34,7 @@ public class Surface {
                             vkSurface,
                             surfaceCapabilities
                     ),
-                    "[Surface]: Failed to get surface capabilities"
+                    "Failed to get surface capabilities"
             );
 
             surfaceFormat = calcSurfaceFormat(context);
@@ -54,12 +54,12 @@ public class Surface {
                             countBuffer,
                             null
                     ),
-                    "[Surface]: Unable to enumerate formats"
+                    "Unable to enumerate formats"
             );
 
             int formatCount = countBuffer.get(0);
             if(formatCount <= 0) {
-                throw new RuntimeException("[Surface]: No surface formats retrieved");
+                throw new RuntimeException("No surface formats retrieved");
             }
 
             VkSurfaceFormatKHR.Buffer surfaceFormats = VkSurfaceFormatKHR.calloc(formatCount, stack);
@@ -71,7 +71,7 @@ public class Surface {
                             countBuffer,
                             surfaceFormats
                     ),
-                    "[Surface]: Unable to retrieve formats"
+                    "Unable to retrieve formats"
             );
 
             format = VK_FORMAT_B8G8R8A8_SRGB;
@@ -88,7 +88,7 @@ public class Surface {
     }
 
     public void cleanup() {
-        Logger.info("Vulkan: Destroying surface");
+        Logger.info("Destroying surface");
         surfaceCapabilities.free();
         //vkDestroySurfaceKHR();
     }

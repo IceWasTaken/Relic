@@ -1,18 +1,21 @@
 package net.ice.curio.library.sdl.video;
 
 import net.ice.curio.Curio;
-import net.ice.curio.config.RendererConfig;
-import net.ice.curio.input.enums.Action;
+import net.ice.curio.input.Input;
 import net.ice.curio.input.event.KeyEvent;
 import net.ice.curio.input.event.MouseButtonEvent;
 import net.ice.curio.input.event.CursorEvent;
 import net.ice.curio.input.event.CursorEnterEvent;
+import net.ice.curio.library.opengl.OpenGLContext;
 import net.ice.curio.library.sdl.SDL;
 import net.ice.curio.library.sdl.SDLKey;
+import net.ice.curio.library.vulkan.VulkanContext;
+import net.ice.curio.system.memory.Extent2DBuffer;
 import net.ice.curio.system.memory.Vector2iBuffer;
 import net.ice.curio.window.Window;
 import net.ice.curio.window.enums.WindowAttribute;
 import net.ice.heirloom.event.EventManager;
+import net.ice.heirloom.math.Extent2D;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
 import org.lwjgl.sdl.SDLInit;
@@ -26,40 +29,56 @@ import java.nio.LongBuffer;
 import static org.lwjgl.sdl.SDLError.SDL_ClearError;
 import static org.lwjgl.sdl.SDLError.SDL_GetError;
 import static org.lwjgl.sdl.SDLEvents.*;
+import static org.lwjgl.sdl.SDLProperties.SDL_GetPointerProperty;
 import static org.lwjgl.sdl.SDLVideo.*;
 import static org.lwjgl.sdl.SDLVulkan.SDL_Vulkan_CreateSurface;
 
 public class SDLWindow extends Window {
 
 	protected Vector2i windowSize = new Vector2i(1280, 720);
-	protected Vector2i framebufferSize = new Vector2i(0, 0);
+	protected Extent2D framebufferSize = new Extent2D(0, 0);
 
 	protected boolean windowResized = false;
 	protected boolean framebufferResized = false;
 
 	private boolean shouldClose = false;
 
-	private final long windowHandle;
-	private final long context;
+	private long windowHandle;
+	private long context;
+	private int properties;
 
 	public SDLWindow(Curio curio) {
 		super(curio);
 
 		if(!SDLInit.SDL_InitSubSystem(SDLInit.SDL_INIT_VIDEO)) {
 			SDL_ClearError();
-			throw new RuntimeException("[SDLVideo]: SDL Failed to initialize SDLVideo: [" + SDL_GetError() + "]");
+			throw new RuntimeException("SDL Failed to initialize SDLVideo: [" + SDL_GetError() + "]");
+		}
+	}
+
+	@Override
+	public void init() {
+		long flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+		if(curio.getGraphicsContext() instanceof OpenGLContext) {
+			flags = flags | SDL_WINDOW_OPENGL;
 		}
 
-		long flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-		switch(RendererConfig.getBackendType()) {
-			case OPENGL -> flags = flags | SDL_WINDOW_OPENGL;
-			case VULKAN -> flags = flags | SDL_WINDOW_VULKAN;
+		if(curio.getGraphicsContext() instanceof VulkanContext) {
+			flags = flags | SDL_WINDOW_VULKAN;
 		}
 
 		curio.getGraphicsContext().setupWindowAttributes(this);
 
 		this.windowHandle = SDLVideo.SDL_CreateWindow("Test", 1280, 720, flags);
-		this.context = SDLVideo.SDL_GL_CreateContext(windowHandle);
+		if(windowHandle == 0) {
+			throw new RuntimeException("Failed to create SDL window: [" + SDL_GetError() + "]");
+		}
+
+		if(curio.getGraphicsContext() instanceof OpenGLContext) {
+			this.context = SDLVideo.SDL_GL_CreateContext(windowHandle);
+		}
+
+		this.properties = SDL_GetWindowProperties(windowHandle);
 
 		updateWindowSize();
 		updateFramebufferSize();
@@ -90,11 +109,11 @@ public class SDLWindow extends Window {
 					//key up/down
 					case SDL_EVENT_KEY_DOWN -> EventManager.execute(new KeyEvent(
 							SDLKey.toKey(event.key().scancode()),
-							Action.PRESS
+							Input.Action.PRESS
 					));
 					case SDL_EVENT_KEY_UP -> EventManager.execute(new KeyEvent(
 							SDLKey.toKey(event.key().scancode()),
-							Action.RELEASE
+							Input.Action.RELEASE
 					));
 
 					//move mouse
@@ -106,11 +125,11 @@ public class SDLWindow extends Window {
 					//mouse button up/down
 					case SDL_EVENT_MOUSE_BUTTON_DOWN -> EventManager.execute(new MouseButtonEvent(
 							SDLKey.toMouseButton(event.button().button()),
-							Action.PRESS
+							Input.Action.PRESS
 					));
 					case SDL_EVENT_MOUSE_BUTTON_UP -> EventManager.execute(new MouseButtonEvent(
 							SDLKey.toMouseButton(event.button().button()),
-							Action.RELEASE
+							Input.Action.RELEASE
 					));
 
 					case SDL_EVENT_WINDOW_MOUSE_ENTER ->  EventManager.execute(new CursorEnterEvent(true));
@@ -122,6 +141,11 @@ public class SDLWindow extends Window {
 
 	public void createSurface(VkInstance instance, LongBuffer buffer) {
 		SDL_Vulkan_CreateSurface(windowHandle, instance, null, buffer);
+	}
+
+	@Override
+	public long getDisplayPointer() {
+		return SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, 0);
 	}
 
 	@Override
@@ -151,8 +175,8 @@ public class SDLWindow extends Window {
 		}
 	}
 
-	public Vector2i updateFramebufferSize() {
-		try(Vector2iBuffer buffer = new Vector2iBuffer()) {
+	public Extent2D updateFramebufferSize() {
+		try(Extent2DBuffer buffer = new Extent2DBuffer()) {
 			SDL.SDL_GetWindowSizeInPixels(windowHandle, buffer);
 			return buffer.get(framebufferSize);
 		}
@@ -182,7 +206,7 @@ public class SDLWindow extends Window {
 	}
 
 	@Override
-	public Vector2i getFramebufferSize() {
+	public Extent2D getFramebufferSize() {
 		return framebufferSize;
 	}
 
@@ -192,8 +216,6 @@ public class SDLWindow extends Window {
 			case CONTEXT_VERSION_MINOR -> SDL_GL_CONTEXT_MINOR_VERSION;
 			case CONTEXT_PROFILE -> SDL_GL_CONTEXT_PROFILE_MASK;
 			case CONTEXT_DEBUG -> SDL_GL_CONTEXT_DEBUG_FLAG;
-			case DEPTH_BITS -> SDL_GL_DEPTH_SIZE;
-			case STENCIL_BITS -> SDL_GL_STENCIL_SIZE;
 		};
 	}
 }

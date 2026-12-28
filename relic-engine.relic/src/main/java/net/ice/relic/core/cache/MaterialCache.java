@@ -10,8 +10,9 @@ import java.util.List;
 public class MaterialCache {
 
     public static final int DEFAULT_MATERIAL_INDEX = 0;
-
     private final List<Material> materialList;
+
+    private boolean dirty;
 
     public MaterialCache() {
         materialList = Collections.synchronizedList(new ArrayList<>());
@@ -20,6 +21,7 @@ public class MaterialCache {
     public void addMaterial(Material material) {
         materialList.add(material);
         material.setMaterialIndex(materialList.indexOf(material));
+        dirty = true;
     }
 
     public Material getMaterial(int idx) {
@@ -31,5 +33,13 @@ public class MaterialCache {
 
     public List<Material> getMaterialsList() {
         return materialList;
+    }
+
+    public boolean isDirty() {
+        if(dirty) {
+            dirty = false;
+            return true;
+        }
+        return false;
     }
 }

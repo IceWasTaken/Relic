@@ -118,46 +118,6 @@ public class AssimpUtil {
         return new RGBColor(0, 0, 0, 0);
     }
 
-    public static String getTexturePath(AIMaterial aiMaterial, int textureType, int index) {
-        try(MemoryStack stack = MemoryStack.stackPush()) {
-            AIString aiPath = AIString.calloc(stack);
-            Assimp.aiGetMaterialTexture(aiMaterial, textureType, index, aiPath, (IntBuffer) null, null, null, null, null, null);
-            return aiPath.dataString();
-        }
-    }
-
-    public static String getTexturePath(AIMaterial aiMaterial, int textureType) {
-        try(MemoryStack stack = MemoryStack.stackPush()) {
-            AIString aiPath = AIString.calloc(stack);
-            Assimp.aiGetMaterialTexture(aiMaterial, textureType, 0, aiPath, (IntBuffer) null, null, null, null, null, null);
-            return aiPath.dataString();
-        }
-    }
-
-//    public static GLTexture getTexture(AIScene aiScene, AIMaterial aiMaterial, TextureCache textureCache, Material material, int textureType) {
-//        try(MemoryStack stack = MemoryStack.stackPush()) {
-//            AIString aiTexturePath = AIString.calloc(stack);
-//            aiGetMaterialTexture(aiMaterial, textureType, 0, aiTexturePath, (IntBuffer) null, null, null, null, null, null);
-//            String texturePath = aiTexturePath.dataString();
-//            if (!texturePath.isEmpty()) {
-//                if(isInternalTexture(texturePath)) {
-//                    AITexture aiTexture = getInternalTexture(aiScene, parseInt(texturePath.substring(1)));
-//                    return textureCache.createTexture(aiTexture.pcDataCompressed());
-//                } else {
-//                    return textureCache.createTexture(Resource.getResourceDefaultNamespace(material.getTexturePath()));
-//                }
-//            }
-//        }
-//        return null;
-//    }
-
-    private static AITexture getInternalTexture(AIScene aiScene, int index) {
-        return AITexture.create(aiScene.mTextures().get(index));
-    }
-    private static boolean isInternalTexture(String path) {
-        return path.startsWith("*");
-    }
-
     public static Vector3f aiVec3ToVec3(AIVector3D aiVector3D) {
         return new Vector3f(aiVector3D.x(), aiVector3D.y(), aiVector3D.z());
     }

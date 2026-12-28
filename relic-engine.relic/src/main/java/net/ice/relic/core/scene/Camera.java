@@ -6,6 +6,9 @@ import org.joml.Vector3f;
 
 public class Camera {
 
+    public static float MAX_ANGLE = 89.0f;
+    public static float MIN_ANGLE = -89.0f;
+
     private final Vector3f direction;
     private final Vector3f position;
     private final Vector3f right;
@@ -24,6 +27,7 @@ public class Camera {
 
     public void addRotation(float x, float y) {
         rotation.add(x, y);
+        limitRotation();
         update();
     }
 
@@ -77,6 +81,7 @@ public class Camera {
 
     public void setRotation(float x, float y) {
         rotation.set(x, y);
+        limitRotation();
         update();
     }
 
@@ -86,6 +91,12 @@ public class Camera {
 
     public Vector3f getPosition() {
         return position;
+    }
+
+    private void limitRotation() {
+        float minAngleRad = (float) Math.toRadians(MIN_ANGLE);
+        float maxAngleRad = (float) Math.toRadians(MAX_ANGLE);
+        rotation.set(Math.clamp(rotation.x, minAngleRad, maxAngleRad), rotation.y);
     }
 
 }

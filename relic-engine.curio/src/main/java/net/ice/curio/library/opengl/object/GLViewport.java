@@ -1,6 +1,7 @@
 package net.ice.curio.library.opengl.object;
 
 import net.ice.curio.graphics.object.Viewport;
+import net.ice.heirloom.math.Extent2D;
 import org.joml.Vector2i;
 
 import static org.lwjgl.opengl.ARBClipControl.*;
@@ -35,6 +36,14 @@ public class GLViewport extends Viewport {
 			this.zFar = MIN_DEPTH;
 			this.depth = GL_NEGATIVE_ONE_TO_ONE;
 		}
+	}
+
+	public GLViewport(Extent2D extent) {
+		this(0, 0, extent.width(), extent.height(), true);
+	}
+
+	public GLViewport(Extent2D extent, boolean reverseZ) {
+		this(0, 0, extent.width(), extent.height(), reverseZ);
 	}
 
 	public GLViewport(int x, int y, Vector2i wh, boolean reverseZ) {

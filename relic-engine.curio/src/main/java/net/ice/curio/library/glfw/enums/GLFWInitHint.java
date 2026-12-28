@@ -2,6 +2,7 @@ package net.ice.curio.library.glfw.enums;
 
 import static org.lwjgl.glfw.GLFW.*;
 
+@Deprecated
 public enum GLFWInitHint {
 
     PLATFORM(GLFW_PLATFORM),

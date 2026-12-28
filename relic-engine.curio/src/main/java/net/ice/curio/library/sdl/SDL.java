@@ -1,5 +1,6 @@
 package net.ice.curio.library.sdl;
 
+import net.ice.curio.system.memory.Extent2DBuffer;
 import net.ice.curio.system.memory.Vector2iBuffer;
 import org.lwjgl.system.NativeType;
 
@@ -10,7 +11,7 @@ import static org.lwjgl.system.Checks.CHECKS;
 
 public class SDL {
 
-	public static boolean SDL_GetWindowSizeInPixels(long window, Vector2iBuffer size) {
+	public static boolean SDL_GetWindowSizeInPixels(long window, Extent2DBuffer size) {
 		if (CHECKS) {
 			size.checkSafe(2);
 		}

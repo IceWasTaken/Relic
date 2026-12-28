@@ -1,7 +1,7 @@
 package net.ice.curio.library.vulkan.object;
 
-import net.ice.curio.config.RendererConfig;
-import net.ice.curio.graphics.context.GraphicsContext;
+import net.ice.curio.config.WindowConfig;
+import net.ice.curio.graphics.GraphicsContext;
 import net.ice.curio.library.vulkan.utils.DebugUtils;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFWVulkan;
@@ -9,6 +9,7 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 import org.tinylog.Logger;
 
+import java.nio.ByteBuffer;
 import java.nio.LongBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +28,7 @@ public class Instance {
     private DebugUtils debugUtils;
 
     public Instance(GraphicsContext graphicsContext) {
-        Logger.info("VulkanInstance: Creating instance.");
+        Logger.info("Creating Vulkan instance");
         try(MemoryStack stack = MemoryStack.stackPush()) {
             VkApplicationInfo applicationInfo = VkApplicationInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_APPLICATION_INFO)
@@ -41,10 +42,10 @@ public class Instance {
 
             PointerBuffer requiredLayers = validationLayers.getRequiredLayers(stack);
 
-            PointerBuffer windowExtensions = switch(RendererConfig.getWindowBackend()) {
+            PointerBuffer windowExtensions = switch(WindowConfig.getWindowBackend()) {
 				case GLFW -> GLFWVulkan.glfwGetRequiredInstanceExtensions();
                 case SDL -> SDL_Vulkan_GetInstanceExtensions();
-
+                case OTHER -> throw new RuntimeException();
             };
 
             List<String> additionalExtensions = new ArrayList<>();
@@ -56,15 +57,37 @@ public class Instance {
 
             PointerBuffer requiredExtensions = getRequiredExtensions(stack, windowExtensions, additionalExtensions);
 
+			ByteBuffer enableMessageLimit = stack.malloc(4).putInt(1);
+            ByteBuffer duplicateMessageLimit = stack.malloc(4).putInt(100);
+
+            VkLayerSettingEXT.Buffer layerSettings = VkLayerSettingEXT.calloc(2, stack);
+            layerSettings.get(0)
+                    .pLayerName(stack.UTF8("VK_LAYER_KHRONOS_validation"))
+                    .pSettingName(stack.UTF8("enable_message_limit"))
+                    .type(0) //boolean
+                    .valueCount(1)
+                    .pValues(enableMessageLimit);
+            layerSettings.get(1)
+                    .pLayerName(stack.UTF8("VK_LAYER_KHRONOS_validation"))
+                    .pSettingName(stack.UTF8("duplicate_message_limit"))
+                    .type(1) //int32
+                    .valueCount(1)
+                    .pValues(duplicateMessageLimit);
+
+            VkLayerSettingsCreateInfoEXT settingsCreateInfo = VkLayerSettingsCreateInfoEXT.calloc(stack)
+                    .sType$Default()
+                    .pNext(validationLayers.canValidate() ? debugUtils.getExtensionAddress() : 0)
+                    .pSettings(layerSettings);
+
             VkInstanceCreateInfo instanceCreateInfo = VkInstanceCreateInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO)
-                    .pNext(validationLayers.canValidate() ? debugUtils.getExtensionAddress() : 0)
+                    .pNext(settingsCreateInfo)
                     .pApplicationInfo(applicationInfo)
                     .ppEnabledLayerNames(requiredLayers)
                     .ppEnabledExtensionNames(requiredExtensions);
 
             PointerBuffer instance = stack.mallocPointer(1);
-	        checkVulkan(vkCreateInstance(instanceCreateInfo, null, instance), "[VulkanInstance]: Error creating instance");
+	        checkVulkan(vkCreateInstance(instanceCreateInfo, null, instance), "Error creating instance");
             vkInstance = new VkInstance(instance.get(0), instanceCreateInfo);
 
             if(validationLayers.canValidate()) {
@@ -84,7 +107,7 @@ public class Instance {
 
 
     public void cleanup() {
-        Logger.info("VulkanInstance: Destroying Instance.");
+        Logger.info("Destroying Instance.");
         debugUtils.cleanup(this);
 
         vkDestroyInstance(vkInstance, null);

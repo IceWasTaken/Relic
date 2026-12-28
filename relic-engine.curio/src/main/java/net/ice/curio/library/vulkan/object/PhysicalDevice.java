@@ -2,7 +2,7 @@ package net.ice.curio.library.vulkan.object;
 
 import net.ice.curio.library.vulkan.VulkanContext;
 import net.ice.curio.library.vulkan.enums.PhysicalDeviceType;
-import net.ice.curio.library.vulkan.object.properties.PhysicalDeviceProperties;
+import net.ice.curio.library.vulkan.object.structure.PhysicalDeviceProperties;
 import net.ice.heirloom.application.ApplicationProperties;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
@@ -13,31 +13,32 @@ import java.nio.IntBuffer;
 import java.util.*;
 
 import static net.ice.curio.library.vulkan.utils.VulkanUtils.checkVulkan;
+import static org.lwjgl.vulkan.EXTDeviceFault.VK_EXT_DEVICE_FAULT_EXTENSION_NAME;
 import static org.lwjgl.vulkan.VK10.*;
-import static org.lwjgl.vulkan.VK11.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
-import static org.lwjgl.vulkan.VK11.vkGetPhysicalDeviceProperties2;
+import static org.lwjgl.vulkan.VK11.*;
 
 public class PhysicalDevice {
 
-    private static final String ERROR_DEVICE_EXTENSION_PROPERTIES_ENUMERATION_FAILURE = "[PhysicalDevice]: Failed to get number of device extension properties";
-    private static final String ERROR_DEVICE_EXTENSION_PROPERTIES_FAILURE = "[PhysicalDevice]: Failed to get extension properties";
+    private static final String ERROR_DEVICE_EXTENSION_PROPERTIES_ENUMERATION_FAILURE = "Failed to get number of device extension properties";
+    private static final String ERROR_DEVICE_EXTENSION_PROPERTIES_FAILURE = "Failed to get extension properties";
 
-    private static final String ERROR_PHYS_DEVICE_ENUMERATION = "[PhysicalDevice]: Error enumerating physical devices";
-    private static final String ERROR_GET_PHYS_DEVICE = "[PhysicalDevice]: Error getting physical devices";
+    private static final String ERROR_PHYS_DEVICE_ENUMERATION = "Error enumerating physical devices";
+    private static final String ERROR_GET_PHYS_DEVICE = "Error getting physical devices";
 
     public static final Set<String> REQUIRED_EXTENSIONS = Set.of(
             "VK_KHR_swapchain"
+            //VK_EXT_DEVICE_FAULT_EXTENSION_NAME
     );
 
+    private final DeviceVendor vendor;
 
     private final VkPhysicalDeviceMemoryProperties vkMemoryProperties;
-    private final VkPhysicalDeviceFeatures vkPhysicalDeviceFeatures;
+    private final VkPhysicalDeviceFeatures2 vkPhysicalDeviceFeatures2;
 
     private final VkQueueFamilyProperties.Buffer vkQueueFamilyProperties;
     private final VkExtensionProperties.Buffer vkDeviceExtensions;
 
     private final PhysicalDeviceProperties physicalDeviceProperties;
-
     private final VkPhysicalDevice vkPhysicalDevice;
 
     public PhysicalDevice(VkPhysicalDevice vkPhysicalDevice) {
@@ -58,40 +59,57 @@ public class PhysicalDevice {
             this.vkQueueFamilyProperties = VkQueueFamilyProperties.calloc(intBuffer.get(0));
             vkGetPhysicalDeviceQueueFamilyProperties(vkPhysicalDevice, intBuffer, vkQueueFamilyProperties);
 
-            this.vkPhysicalDeviceFeatures = VkPhysicalDeviceFeatures.calloc();
-            vkGetPhysicalDeviceFeatures(vkPhysicalDevice, vkPhysicalDeviceFeatures);
+            this.vkPhysicalDeviceFeatures2 = VkPhysicalDeviceFeatures2.calloc().sType$Default();
+
+            VkPhysicalDeviceFaultFeaturesKHR physDeviceFault = VkPhysicalDeviceFaultFeaturesKHR.calloc(stack)
+                    .sType$Default()
+                    .deviceFault(true)
+                    .deviceFaultVendorBinary(true);
+
+            vkPhysicalDeviceFeatures2.pNext(physDeviceFault.address());
+            vkGetPhysicalDeviceFeatures2(vkPhysicalDevice, vkPhysicalDeviceFeatures2);
+
+            Logger.info("Physical Device {} fault features:", physicalDeviceProperties.getDeviceName());
+            Logger.info("Device fault: {}", physDeviceFault.deviceFault());
+            Logger.info("Device fault vendor binary: {}", physDeviceFault.deviceFaultVendorBinary());
 
             this.vkMemoryProperties = VkPhysicalDeviceMemoryProperties.calloc();
             vkGetPhysicalDeviceMemoryProperties(vkPhysicalDevice, vkMemoryProperties);
+
+            this.vendor = switch(physicalDeviceProperties.getVendorID()) {
+                case 0x10DE -> DeviceVendor.NVIDIA;
+                case 0x1002 -> DeviceVendor.AMD;
+                default -> DeviceVendor.UNKNOWN;
+            };
         }
     }
 
     public static PhysicalDevice pickDevice(VulkanContext vulkanContext) {
         PhysicalDevice result = null;
         try(MemoryStack stack = MemoryStack.stackPush()) {
-            Logger.info("[PhysicalDevice]: Selecting physical device.");
+            Logger.info("Selecting physical device.");
 
             PointerBuffer physicalDevicesBuffer = enumeratePhysicalDevices(vulkanContext, stack);
             int deviceCount = physicalDevicesBuffer.limit();
 
-            Logger.debug("[PhysicalDevice]: Detected {} physical devices.", deviceCount);
+            Logger.debug("Detected {} physical devices.", deviceCount);
 
             List<PhysicalDevice> physicalDevices = new ArrayList<>();
 
             for (int i = 0; i < deviceCount; i++) {
-                VkPhysicalDevice vkPhysicalDevice = new VkPhysicalDevice(physicalDevicesBuffer.get(i), vulkanContext.getInstance().getVkInstance());
+                VkPhysicalDevice vkPhysicalDevice = new VkPhysicalDevice(physicalDevicesBuffer.get(i), vulkanContext.getVkInstance().getVkInstance());
                 PhysicalDevice physicalDevice = new PhysicalDevice(vkPhysicalDevice);
 
                 String deviceName = physicalDevice.getPhysicalDeviceProperties().getDeviceName();
 
                 if(!physicalDevice.hasGraphicsQueueFamily()) {
-                    Logger.debug("[PhysicalDevice]: Device {} does not support graphics queue family", physicalDevice.getPhysicalDeviceProperties().getDeviceName());
+                    Logger.debug("Device {} does not support graphics queue family", physicalDevice.getPhysicalDeviceProperties().getDeviceName());
                     physicalDevice.cleanup();
                     continue;
                 }
 
                 if(!physicalDevice.supportsExtensions(REQUIRED_EXTENSIONS)) {
-                    Logger.debug("[PhysicalDevice]: Device {} does not support required extensions", deviceName);
+                    Logger.debug("Device {} does not support required extensions", deviceName);
                     physicalDevice.cleanup();
                     continue;
                 }
@@ -111,17 +129,17 @@ public class PhysicalDevice {
     private static PointerBuffer enumeratePhysicalDevices(VulkanContext vulkanContext, MemoryStack stack) {
         IntBuffer deviceCountBuff = stack.mallocInt(1);
 
-        checkVulkan(vkEnumeratePhysicalDevices(vulkanContext.getInstance().getVkInstance(), deviceCountBuff, null), ERROR_PHYS_DEVICE_ENUMERATION);
+        checkVulkan(vkEnumeratePhysicalDevices(vulkanContext.getVkInstance().getVkInstance(), deviceCountBuff, null), ERROR_PHYS_DEVICE_ENUMERATION);
 
         PointerBuffer physicalDevicesBuffer = stack.mallocPointer(deviceCountBuff.get(0));
-        checkVulkan(vkEnumeratePhysicalDevices(vulkanContext.getInstance().getVkInstance(), deviceCountBuff, physicalDevicesBuffer), ERROR_GET_PHYS_DEVICE);
+        checkVulkan(vkEnumeratePhysicalDevices(vulkanContext.getVkInstance().getVkInstance(), deviceCountBuff, physicalDevicesBuffer), ERROR_GET_PHYS_DEVICE);
 
         return physicalDevicesBuffer;
     }
 
     private static PhysicalDevice chooseResult(List<PhysicalDevice> devices, ApplicationProperties properties) {
         if(devices.isEmpty()) {
-            throw new RuntimeException("[PhysicalDevice]: No suitable physical devices found");
+            throw new RuntimeException("No suitable physical devices found");
         }
 
         PhysicalDevice result = null;
@@ -149,14 +167,14 @@ public class PhysicalDevice {
         }
 
         devices.forEach(PhysicalDevice::cleanup);
-        Logger.info("[PhysicalDevice]: Physical device '{}' selected", result.getPhysicalDeviceProperties().getDeviceName());
+        Logger.info("Physical device '{}' selected", result.getPhysicalDeviceProperties().getDeviceName());
         return result;
     }
 
     public void cleanup() {
         Logger.info("Destroying physical device [{}]", physicalDeviceProperties.getDeviceName());
         vkMemoryProperties.free();
-        vkPhysicalDeviceFeatures.free();
+        vkPhysicalDeviceFeatures2.free();
         vkQueueFamilyProperties.free();
         vkDeviceExtensions.free();
         physicalDeviceProperties.cleanup();
@@ -170,8 +188,12 @@ public class PhysicalDevice {
         return vkQueueFamilyProperties;
     }
 
-    public VkPhysicalDeviceFeatures getVkPhysicalDeviceFeatures() {
-        return vkPhysicalDeviceFeatures;
+    public VkPhysicalDeviceFeatures getVkPhysicalDeviceFeatures2() {
+        return vkPhysicalDeviceFeatures2.features();
+    }
+
+    public DeviceVendor getVendor() {
+        return vendor;
     }
 
     public boolean hasGraphicsQueueFamily() {
@@ -199,5 +221,11 @@ public class PhysicalDevice {
 
     VkPhysicalDevice getVkPhysicalDevice() {
         return vkPhysicalDevice;
+    }
+
+    public enum DeviceVendor {
+        NVIDIA,
+        AMD,
+        UNKNOWN //sorry intel
     }
 }

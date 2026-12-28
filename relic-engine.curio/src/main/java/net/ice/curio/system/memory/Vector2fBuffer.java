@@ -5,7 +5,7 @@ import org.joml.Vector2f;
 public class Vector2fBuffer extends Buffer<Vector2f> {
 
 	public Vector2fBuffer() {
-		super(new Size().addFloat(2));
+		super(2 * Float.BYTES);
 	}
 
 	@Override

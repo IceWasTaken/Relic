@@ -4,7 +4,7 @@ import net.ice.relic.RelicApplication;
 
 public interface Gui {
 
-    void draw();
+    void draw(float deltaTime);
 
     boolean input(RelicApplication relicApplication);
 }

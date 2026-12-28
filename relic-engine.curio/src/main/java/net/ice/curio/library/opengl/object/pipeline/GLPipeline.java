@@ -1,175 +1,190 @@
 package net.ice.curio.library.opengl.object.pipeline;
 
-import net.ice.curio.graphics.context.GraphicsContext;
+import net.ice.curio.graphics.RenderPassAttachments;
+import net.ice.curio.graphics.GraphicsContext;
+import net.ice.curio.graphics.StorageLayout;
 import net.ice.curio.graphics.object.Viewport;
+import net.ice.curio.graphics.object.pipeline.state.BlendingState;
 import net.ice.curio.graphics.object.pipeline.Pipeline;
-import net.ice.curio.graphics.object.pipeline.PrimitiveType;
-import net.ice.curio.graphics.object.pipeline.depth.CompareFunction;
-import net.ice.curio.graphics.object.pipeline.depth.DepthState;
-import net.ice.curio.graphics.object.pipeline.framebuffer.GLFramebuffer;
-import net.ice.curio.graphics.object.pipeline.raster.RasterizationState;
+import net.ice.curio.graphics.object.pipeline.state.DepthState;
+import net.ice.curio.library.opengl.object.GLFramebuffer;
+import net.ice.curio.graphics.object.pipeline.state.RasterizationState;
 import net.ice.curio.library.opengl.object.GLViewport;
-import net.ice.curio.library.opengl.object.Uniforms;
-import org.joml.Vector2i;
+import org.joml.Vector4f;
 import org.tinylog.Logger;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.lwjgl.opengl.EXTDepthBoundsTest.GL_DEPTH_BOUNDS_TEST_EXT;
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL20.*;
+import static org.lwjgl.opengl.GL30.GL_FRAMEBUFFER;
+import static org.lwjgl.opengl.GL30.glBindFramebuffer;
 import static org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP;
 
 public class GLPipeline extends Pipeline {
 
-	public static GLPipeline currentPipeline;
-
 	private final int shaderProgram;
+	private final int primitiveType;
 
-	private final int mode;
-	private final int polygonMode;
-	private final int cullMode;
-	private final int frontFace;
-	private final boolean depthClamp;
-	private final float lineWidth;
+	private final RasterizationState.Struct rasterizationState;
+	private final DepthState.Struct depthState;
+	private final BlendingState.Struct blendingState;
 
-	private final boolean depthTest;
-	private final boolean depthWrite;
-	private final int depthCompareFunction;
-	private final boolean depthBoundTest;
-	private final boolean stencilTest;
-
+	private final RenderPassAttachments renderPassAttachments;
 	private final Viewport viewport;
-	private final Uniforms uniforms;
+	private final Vector4f clearColor;
+	private final String programName;
 
-	private Optional<GLFramebuffer> framebuffer;
+	private GLFramebuffer framebuffer;
+	private StorageLayout[] storageLayouts;
 
-	public GLPipeline(
-			GraphicsContext context,
-			String programPath,
-			GLFramebuffer framebuffer,
-			PrimitiveType primitiveType,
-			RasterizationState rasterizationState,
-			DepthState depthState,
-			Viewport viewport
-	){
-		super(context, primitiveType, rasterizationState, depthState);
+	public GLPipeline(GraphicsContext context, PipelineBuilder pipeline) {
+		super(context, pipeline);
 
-		Logger.debug("[Pipeline]: Creating new graphics pipeline");
+		Logger.debug("Creating new graphics pipeline");
 
-		this.shaderProgram = glCreateProgram();
-		this.uniforms = new Uniforms(shaderProgram);
+		this.shaderProgram = loadProgram(pipeline.programName());
+		this.programName = pipeline.programName();
+		this.renderPassAttachments = pipeline.renderPassAttachments();
+		this.storageLayouts = pipeline.storageLayouts();
 
-		this.framebuffer = Optional.ofNullable(framebuffer);
+		this.viewport = new GLViewport(context.getWindow().getFramebufferSize(), pipeline.reverseZ());
+		this.primitiveType = getModeFromPrimitiveType(pipeline.primitiveType());
 
-		List<GLShader> shaders = GLShader.loadProgram(context, programPath);
-		for(GLShader shader : shaders) {
-			if(shader.getShaderHandle() == 0) {
-				Logger.error("[Pipeline] Invalid shader passed to pipeline");
-			}
+		this.rasterizationState = new RasterizationState.Struct(
+				getPolygonMode(pipeline.rasterizationState()),
+				getFrontFace(pipeline.rasterizationState()),
+				getCullMode(pipeline.rasterizationState()),
+				pipeline.rasterizationState().clampDepth(),
+				pipeline.rasterizationState().lineWidth()
+		);
 
-			glAttachShader(shaderProgram, shader.getShaderHandle());
+		if(pipeline.renderPassAttachments() != null && pipeline.renderPassAttachments().getDepthAttachment() != null) {
+			this.depthState = new DepthState.Struct(
+					pipeline.depthState().depthTest(),
+					pipeline.depthState().depthWrite(),
+					pipeline.depthState().depthBoundTest(),
+					pipeline.depthState().stencilTest(),
+					getCompareFunction(pipeline.depthState().compareFunction())
+			);
+		} else {
+			this.depthState = new DepthState.Struct(
+					false,
+					false,
+					false,
+					false,
+					GL_ALWAYS
+			);
 		}
 
-		glLinkProgram(shaderProgram);
-		glValidateProgram(shaderProgram);
+		this.blendingState = new BlendingState.Struct(
+				pipeline.blendingState().blend(),
+				getBlendingEquation(pipeline.blendingState().colorBlendingEquation()),
+				getBlendingEquation(pipeline.blendingState().alphaBlendingEquation()),
+				getBlendingFactor(pipeline.blendingState().sourceColorBlendingFactor()),
+				getBlendingFactor(pipeline.blendingState().destinationColorBlendingFactor()),
+				getBlendingFactor(pipeline.blendingState().sourceAlphaBlendingFactor()),
+				getBlendingFactor(pipeline.blendingState().destinationAlphaBlendingFactor())
+		);
 
-		if(glGetProgrami(shaderProgram, GL_VALIDATE_STATUS) != GL_TRUE) {
-			throw new RuntimeException();
+		if(pipeline.renderPassAttachments() != null && pipeline.drawTo() == null) {
+			this.framebuffer = new GLFramebuffer(context, pipeline.renderPassAttachments());
+			this.framebuffer.setObjLabel(pipeline.programName());
+			this.clearColor = pipeline.renderPassAttachments().getAttachments().getFirst().getClearColor().div().vec4f();
+		} else {
+			this.clearColor = new Vector4f();
 		}
 
-		shaders.forEach(shader -> glDetachShader(shaderProgram, shader.getShaderHandle()));
-		shaders.forEach(shader -> glDeleteShader(shader.getShaderHandle()));
+		if(pipeline.renderPassAttachments() == null && pipeline.drawTo() != null) {
+			GLPipeline glPipeline = (GLPipeline) pipeline.drawTo().getPipeline();
 
-		this.viewport = viewport;
+			this.framebuffer = glPipeline.framebuffer;
+		}
 
-		this.mode = getModeFromPrimitiveType();
 
-		this.polygonMode = getPolygonMode();
-		this.cullMode = getCullMode();
-		this.frontFace = getFrontFace();
-		this.depthClamp = rasterizationState.clampDepth();
-		this.lineWidth = rasterizationState.lineWidth();
-
-		this.depthTest = depthState.enableDepthTest();
-		this.depthWrite = depthState.enableDepthWrite();
-		this.depthCompareFunction = getCompareFunction(depthState.compareFunction());
-		this.depthBoundTest = depthState.enableDepthBoundTest();
-		this.stencilTest = depthState.enableStencilTest();
-	}
-
-	public GLPipeline(GraphicsContext context, String programPath, GLFramebuffer framebuffer, boolean reverseZ) {
-		this(
-				context,
-				programPath,
-				framebuffer,
-				PrimitiveType.TRIANGLE,
-				RasterizationState.DEFAULT,
-				DepthState.DEFAULT,
-				new GLViewport(
-						new Vector2i(0),
-						context.getCurio().getWindow().getFramebufferSize(),
-						reverseZ
-				)
-		);
-	}
-
-	public GLPipeline(GraphicsContext context, String programPath, GLFramebuffer framebuffer, DepthState depthState, boolean reverseZ) {
-		this(
-				context,
-				programPath,
-				framebuffer,
-				PrimitiveType.TRIANGLE,
-				RasterizationState.DEFAULT,
-				depthState,
-				new GLViewport(
-						new Vector2i(0),
-						context.getCurio().getWindow().getFramebufferSize(),
-						reverseZ
-				)
-		);
 	}
 
 	@Override
-	public void bindPipeline() {
-		currentPipeline = this;
-
+	public void bindPipeline(boolean clear) {
 		glUseProgram(shaderProgram);
 		viewport.bind();
-		framebuffer.ifPresent(GLFramebuffer::bind);
-		framebuffer.ifPresent(GLFramebuffer::clear);
+
+		glClearColor(clearColor.x, clearColor.y, clearColor.z, clearColor.w);
 
 		//VkPipelineRasterizationStateCreateInfo
-		glPolygonMode(GL_FRONT_AND_BACK, polygonMode);
-		glCullFace(cullMode);
-		glFrontFace(frontFace);
-		glEnableDisable(depthClamp, GL_DEPTH_CLAMP);
-		glLineWidth(lineWidth);
+		glPolygonMode(GL_FRONT_AND_BACK, rasterizationState.polygonMode());
+		if(rasterizationState.cullMode() == GL_NONE) {
+			glDisable(GL_CULL_FACE);
+		} else {
+			glCullFace(rasterizationState.cullMode());
+		}
+		glFrontFace(rasterizationState.frontFace());
+		glEnableDisable(rasterizationState.clampDepth(), GL_DEPTH_CLAMP);
+		glLineWidth(rasterizationState.lineWidth());
 
 		//VkPipelineDepthStencilStateCreateInfo
-		glEnableDisable(depthTest, GL_DEPTH_TEST);
-		glDepthMask(depthWrite);
-		glDepthFunc(depthCompareFunction);
-		glEnableDisable(depthBoundTest, GL_DEPTH_BOUNDS_TEST_EXT);
-		glEnableDisable(stencilTest, GL_STENCIL_TEST);
+		glEnableDisable(depthState.depthTest(), GL_DEPTH_TEST);
+		glDepthMask(depthState.depthWrite());
+		glDepthFunc(depthState.compareFunction());
+		glEnableDisable(depthState.depthBoundTest(), GL_DEPTH_BOUNDS_TEST_EXT);
+		glEnableDisable(depthState.stencilTest(), GL_STENCIL_TEST);
+
+		//VkPipelineColorBlendAttachmentState
+		glEnableDisable(blendingState.enableBlending(), GL_BLEND);
+		glBlendEquationSeparate(blendingState.colorBlendingEquation(), blendingState.alphaBlendingEquation());
+		glBlendFuncSeparate(
+				blendingState.sourceColorBlendingFactor(),
+				blendingState.destinationColorBlendingFactor(),
+				blendingState.sourceAlphaBlendingFactor(),
+				blendingState.destinationAlphaBlendingFactor()
+		);
+
+
+		if(framebuffer != null) {
+			framebuffer.bind();
+		} else {
+			glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		}
+
+		if(clear) {
+			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		}
 	}
 
-	public Uniforms getUniforms() {
-		return uniforms;
+	@Override
+	public void updateScissor() {
+		if(framebuffer != null) {
+			glScissor(0, 0, framebuffer.getWidth(), framebuffer.getHeight());
+		} else {
+			glScissor(0, 0, context.getWindow().getFramebufferSize().width(), context.getWindow().getFramebufferSize().height());
+		}
 	}
 
-	public Optional<GLFramebuffer> getFramebuffer() {
-		return framebuffer;
+	@Override
+	public void updateViewport() {
+		if(framebuffer  != null) {
+			glViewport(0, 0, framebuffer.getWidth(), framebuffer.getHeight());
+		} else {
+			glViewport(0, 0, context.getWindow().getFramebufferSize().width(), context.getWindow().getFramebufferSize().height());
+		}
 	}
 
 	public void resize(int width, int height) {
-		this.framebuffer.ifPresent(glFramebuffer -> this.framebuffer = Optional.of(glFramebuffer.resize(width, height)));
-		this.viewport.resize(width, height);
+		if(framebuffer != null && renderPassAttachments != null) {
+			GLFramebuffer fb = framebuffer;
+			fb.cleanup();
+
+			renderPassAttachments.resize(width, height);
+
+			framebuffer = new GLFramebuffer(context, renderPassAttachments);
+			this.framebuffer.setObjLabel(programName);
+		}
+		viewport.resize(width, height);
 	}
 
-	public int getMode() {
-		return mode;
+	public GLFramebuffer getFramebuffer() {
+		return framebuffer;
 	}
 
 	private void glEnableDisable(boolean enable, int val) {
@@ -180,7 +195,7 @@ public class GLPipeline extends Pipeline {
 		}
 	}
 
-	private int getModeFromPrimitiveType() {
+	private int getModeFromPrimitiveType(PrimitiveType primitiveType) {
 		return switch(primitiveType) {
 			case POINT -> GL_POINTS;
 			case LINE -> GL_LINES;
@@ -192,7 +207,7 @@ public class GLPipeline extends Pipeline {
 		};
 	}
 
-	private int getPolygonMode() {
+	private int getPolygonMode(RasterizationState rasterizationState) {
 		return switch(rasterizationState.polygonMode()) {
 			case FILL -> GL_FILL;
 			case LINE -> GL_LINE;
@@ -200,7 +215,7 @@ public class GLPipeline extends Pipeline {
 		};
 	}
 
-	private int getCullMode() {
+	private int getCullMode(RasterizationState rasterizationState) {
 		return switch(rasterizationState.cullMode()) {
 			case NONE -> GL_NONE;
 			case FRONT -> GL_FRONT;
@@ -209,14 +224,14 @@ public class GLPipeline extends Pipeline {
 		};
 	}
 
-	private int getFrontFace() {
+	private int getFrontFace(RasterizationState rasterizationState) {
 		return switch(rasterizationState.frontFace()) {
 			case CLOCKWISE -> GL_CW;
 			case COUNTER_CLOCKWISE -> GL_CCW;
 		};
 	}
 
-	private int getCompareFunction(CompareFunction compareFunction) {
+	private int getCompareFunction(DepthState.CompareFunction compareFunction) {
 		return switch(compareFunction) {
 			case NEVER -> GL_NEVER;
 			case LESS -> GL_LESS;
@@ -227,5 +242,70 @@ public class GLPipeline extends Pipeline {
 			case GREATER_OR_EQUAL -> GL_GEQUAL;
 			case ALWAYS -> GL_ALWAYS;
 		};
+	}
+
+	private int getBlendingEquation(BlendingState.BlendingEquation equation) {
+		return switch(equation) {
+			case ADD -> GL_FUNC_ADD;
+			case SUBTRACT -> GL_FUNC_SUBTRACT;
+			case REVERSE_SUBTRACT -> GL_FUNC_REVERSE_SUBTRACT;
+			case MIN -> GL_MIN;
+			case MAX -> GL_MAX;
+		};
+	}
+
+	private int getBlendingFactor(BlendingState.BlendingFactor blendingFactor) {
+		return switch(blendingFactor) {
+			case ZERO -> GL_ZERO;
+			case ONE -> GL_ONE;
+			case SOURCE_COLOR -> GL_SRC_COLOR;
+			case ONE_MINUS_SOURCE_COLOR -> GL_ONE_MINUS_SRC_COLOR;
+			case DESTINATION_COLOR -> GL_DST_COLOR;
+			case ONE_MINUS_DESTINATION_COLOR -> GL_ONE_MINUS_DST_COLOR;
+			case SOURCE_ALPHA -> GL_SRC_ALPHA;
+			case ONE_MINUS_SOURCE_ALPHA -> GL_ONE_MINUS_SRC_ALPHA;
+			case DESTINATION_ALPHA -> GL_DST_ALPHA;
+			case ONE_MINUS_DESTINATION_ALPHA -> GL_ONE_MINUS_DST_ALPHA;
+			case CONSTANT_COLOR -> GL_CONSTANT_COLOR;
+			case ONE_MINUS_CONSTANT_COLOR -> GL_ONE_MINUS_CONSTANT_COLOR;
+			case CONSTANT_ALPHA -> GL_CONSTANT_ALPHA;
+			case ONE_MINUS_CONSTANT_ALPHA -> GL_ONE_MINUS_CONSTANT_ALPHA;
+		};
+	}
+
+	private int loadProgram(String path) {
+		int program = glCreateProgram();
+
+		List<GLShader> shaders = GLShader.loadProgram(context, path);
+		for(GLShader shader : shaders) {
+			if(shader.getShaderHandle() == 0) {
+				Logger.error("[Pipeline] Invalid shader passed to pipeline");
+			}
+
+			glAttachShader(program, shader.getShaderHandle());
+		}
+
+		glLinkProgram(program);
+		glValidateProgram(program);
+
+		if(glGetProgrami(program, GL_VALIDATE_STATUS) != GL_TRUE) {
+			String log = glGetProgramInfoLog(program);
+
+			throw new RuntimeException(log);
+		}
+
+		shaders.forEach(shader -> glDetachShader(program, shader.getShaderHandle()));
+		shaders.forEach(shader -> glDeleteShader(shader.getShaderHandle()));
+
+		return program;
+	}
+
+	@Override
+	public int getPrimitiveType() {
+		return primitiveType;
+	}
+
+	public StorageLayout[] getStorageLayouts() {
+		return storageLayouts;
 	}
 }

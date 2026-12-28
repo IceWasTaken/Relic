@@ -7,7 +7,7 @@ import net.ice.relic.common.events.EntityEvent;
 import net.ice.relic.core.ProjectionMatrix;
 import net.ice.relic.core.ecs.entity.Entity;
 import net.ice.relic.core.gui.Gui;
-import net.ice.relic.core.rendering.backend.opengl.depricated.model.ModelLoader;
+import net.ice.relic.common.io.ModelLoader;
 import net.ice.relic.core.scene.light.AmbientLight;
 import net.ice.relic.core.scene.light.Light;
 import org.joml.Vector3f;
@@ -57,7 +57,7 @@ public abstract class Scene {
     public void init() {
         sceneInit();
 
-        Logger.info("[Scene] Loaded scene: {}", name);
+        Logger.info("Loaded scene: {}", name);
     }
 
     public void cleanup() {
@@ -69,7 +69,7 @@ public abstract class Scene {
     }
 
     public void removeEntity(Entity entity) {
-        EventManager.execute(new EntityEvent.onEntityDelete(entity));
+        EventManager.execute(new EntityEvent.OnEntityDelete(entity));
 
         entities.remove(entity);
     }
@@ -78,7 +78,7 @@ public abstract class Scene {
         Entity entity = sceneRoot.newChild(name);
         entities.add(entity);
 
-        EventManager.execute(new EntityEvent.onEntityCreate(entity));
+        EventManager.execute(new EntityEvent.OnEntityCreate(entity));
 
         return entity;
     }

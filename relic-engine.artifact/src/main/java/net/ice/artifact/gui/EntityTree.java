@@ -30,7 +30,7 @@ public class EntityTree extends QTreeWidget {
 	}
 
 	@EventListener
-	public void onEntityCreate(EntityEvent.onEntityCreate event) {
+	public void onEntityCreate(EntityEvent.OnEntityCreate event) {
 		Entity entity = event.entity();
 		Entity entityParent = entity.getParent().orElse(scene.getEntityRoot());
 
@@ -40,7 +40,7 @@ public class EntityTree extends QTreeWidget {
 		items.put(event.entity(), qTreeWidgetItem);
 		for(Entity entityChild : entity.getChildren()){
 			if(!items.containsKey(entityChild)){
-				onEntityCreate(new EntityEvent.onEntityCreate(entityChild));
+				onEntityCreate(new EntityEvent.OnEntityCreate(entityChild));
 			}
 		}
 

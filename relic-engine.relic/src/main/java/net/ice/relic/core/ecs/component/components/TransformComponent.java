@@ -3,11 +3,13 @@ package net.ice.relic.core.ecs.component.components;
 import net.ice.relic.core.ecs.component.Component;
 import net.ice.relic.core.ecs.component.Editable;
 import net.ice.relic.core.ecs.entity.Entity;
-import net.ice.relic.core.rendering.backend.opengl.BufferManager;
+import net.ice.relic.core.rendering.buffers.BufferManager;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+//think i'll just bake this component into the normal entity class
+@Deprecated
 public class TransformComponent extends Component {
 
 	@Editable
@@ -32,7 +34,7 @@ public class TransformComponent extends Component {
 
 	@Override
 	public void update(Entity entity, float deltaTime) {
-		BufferManager.SHOULD_UPDATE_BUFFERS = true;
+		//BufferManager.SHOULD_UPDATE_BUFFERS = true;
 
 		transformationMatrix
 				.identity()

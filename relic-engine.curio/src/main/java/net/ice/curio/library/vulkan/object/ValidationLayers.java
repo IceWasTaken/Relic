@@ -26,14 +26,14 @@ public class ValidationLayers {
 
 		int layerCount = layerCountBuff.get(0);
 
-		Logger.debug("[ValidationLayers]: Found {} supported layers", layerCount);
+		Logger.debug("Found {} supported layers", layerCount);
 
 		VkLayerProperties.Buffer propertiesBuff = VkLayerProperties.calloc(layerCount, stack);
 		vkEnumerateInstanceLayerProperties(layerCountBuff, propertiesBuff);
 
 		for(VkLayerProperties properties : propertiesBuff) {
 			String layerName = properties.layerNameString();
-			Logger.debug("[ValidationLayers]: Found supported layer: {}", layerName);
+			Logger.debug("Found supported layer: {}", layerName);
 			supportedLayers.add(layerName);
 		}
 	}
@@ -41,13 +41,13 @@ public class ValidationLayers {
 	public PointerBuffer getRequiredLayers(MemoryStack stack) {
 		PointerBuffer requiredLayers;
 		if(!canValidate()) {
-			Logger.warn("[ValidationLayers]: Validation not supported.");
+			Logger.warn("Validation not supported.");
 			requiredLayers = null;
 		} else {
 			requiredLayers = stack.mallocPointer(supportedLayers.size());
 			supportedLayers.forEach((layer) -> {
 				if(REQUESTED_LAYERS.contains(layer)) {
-					Logger.debug("[ValidationLayers]: Using validation layer: {}", layer);
+					Logger.debug("Using validation layer: {}", layer);
 					requiredLayers.put(stack.ASCII(layer));
 				}
 			});

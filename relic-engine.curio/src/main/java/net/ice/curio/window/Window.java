@@ -1,10 +1,11 @@
 package net.ice.curio.window;
 
 import net.ice.curio.Curio;
-import net.ice.curio.config.RendererConfig;
+import net.ice.curio.config.WindowConfig;
 import net.ice.curio.library.glfw.GLFWWindow;
 import net.ice.curio.library.sdl.video.SDLWindow;
 import net.ice.curio.window.enums.WindowAttribute;
+import net.ice.heirloom.math.Extent2D;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
 import org.lwjgl.vulkan.VkInstance;
@@ -19,12 +20,12 @@ public abstract class Window {
     public abstract void createContext();
 
     public abstract boolean shouldClose();
-
     public abstract boolean shouldResizeWindow();
     public abstract boolean shouldResizeFramebuffer();
+    public abstract long getDisplayPointer();
 
     public abstract Vector2i getWindowSize();
-    public abstract Vector2i getFramebufferSize();
+    public abstract Extent2D getFramebufferSize();
 
     public abstract Vector2f getWindowScale();
 
@@ -34,6 +35,7 @@ public abstract class Window {
     }
 
     public abstract void createSurface(VkInstance instance, LongBuffer buffer);
+    public abstract void init();
     public abstract void update(float deltaTime);
 
     protected Window(Curio curio) {
@@ -41,9 +43,18 @@ public abstract class Window {
     }
 
     public static Window getWindowContext(Curio curio) {
-        return switch (RendererConfig.getWindowBackend()) {
+        return switch (WindowConfig.getWindowBackend()) {
 	        case GLFW -> INSTANCE = new GLFWWindow(curio);
 	        case SDL -> INSTANCE = new SDLWindow(curio);
+            case OTHER -> throw new RuntimeException("Not implemented");
         };
+    }
+
+    public enum Backend {
+
+        GLFW,
+        SDL,
+        OTHER
+
     }
 }

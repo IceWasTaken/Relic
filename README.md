@@ -18,9 +18,6 @@ Contains 3 main modules:
   - Curio
   - Heirloom
   - LWJGL
-    - OpenGL
-    - Vulkan
-    - Shaderc
     - Assimp
   - ImGui (SpaiR)
   - Tinylog
@@ -80,7 +77,7 @@ Just me. icewastaken_ on discord.
 ## Version History
 
 * 0.6.2+
-  * See CHANGELOG.md
+  * See 'changelog' directory
     
 * 0.6.1
   * Separated Relic, Heirloom, Curio into different modules

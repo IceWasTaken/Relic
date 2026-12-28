@@ -9,13 +9,11 @@ public class ProjectionMatrix {
     public static final float Z_FAR = 50.0f;
     public static final float Z_NEAR = 0.5f;
 
-    private static boolean shouldResize = false;
-
     private final Matrix4f projectionMatrix;
 
     public ProjectionMatrix(RelicApplication application) {
         projectionMatrix = new Matrix4f();
-        updateProjMatrix(application.getWindow().getFramebufferSize().x, application.getWindow().getFramebufferSize().y);
+        updateProjMatrix(application.getWindow().getFramebufferSize().width(), application.getWindow().getFramebufferSize().height());
     }
 
     public Matrix4f getProjMatrix() {

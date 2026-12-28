@@ -2,8 +2,9 @@ package net.ice.curio.library.glfw.enums;
 
 import static org.lwjgl.glfw.GLFW.*;
 
-
+//what in the fuck was i thinking
 /// [GLFW Docs](https://www.glfw.org/docs/latest/window_guide.html)
+@Deprecated
 public enum GLFWWindowHint {
 
     // Window related hints

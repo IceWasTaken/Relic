@@ -2,6 +2,7 @@ package net.ice.curio.library.vulkan.enums;
 
 import static org.lwjgl.vulkan.VK10.*;
 
+@Deprecated
 public enum PhysicalDeviceType {
 
     OTHER(VK_PHYSICAL_DEVICE_TYPE_OTHER),

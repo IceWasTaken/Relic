@@ -4,13 +4,8 @@ import imgui.ImGui;
 import imgui.ImGuiIO;
 import imgui.flag.ImGuiKey;
 import net.ice.curio.input.enums.Key;
-import net.ice.curio.input.enums.Action;
 import net.ice.curio.input.enums.MouseButton;
-import net.ice.curio.input.event.CursorEnterEvent;
-import net.ice.curio.input.event.CursorEvent;
-import net.ice.curio.input.event.KeyEvent;
-import net.ice.curio.input.event.MouseButtonEvent;
-import net.ice.curio.library.glfw.events.*;
+import net.ice.curio.input.event.*;
 import net.ice.heirloom.event.EventListener;
 import net.ice.heirloom.event.EventManager;
 import org.joml.Vector2f;
@@ -235,5 +230,14 @@ public class Input {
             case KEY_F12 -> ImGuiKey.F12;
             default -> ImGuiKey.None;
         };
+    }
+
+    public enum Action {
+
+        PRESS,
+        RELEASE,
+        HOLD,
+        UNKNOWN
+
     }
 }

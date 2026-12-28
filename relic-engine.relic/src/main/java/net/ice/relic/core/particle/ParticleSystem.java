@@ -1,8 +1,9 @@
 package net.ice.relic.core.particle;
 
+import net.ice.curio.graphics.GraphicsContext;
 import net.ice.curio.graphics.memory.Struct;
 import net.ice.curio.graphics.memory.StructType;
-import net.ice.curio.library.opengl.object.GLBuffer;
+import net.ice.curio.graphics.object.resource.Buffer;
 import net.ice.heirloom.color.RGBColor;
 import net.ice.relic.core.ecs.component.components.TransformComponent;
 import net.ice.relic.core.ecs.entity.Entity;
@@ -12,10 +13,7 @@ import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import static org.lwjgl.opengl.ARBBufferStorage.GL_MAP_COHERENT_BIT;
-import static org.lwjgl.opengl.ARBBufferStorage.GL_MAP_PERSISTENT_BIT;
-import static org.lwjgl.opengl.ARBShaderStorageBufferObject.GL_SHADER_STORAGE_BUFFER;
-import static org.lwjgl.opengl.GL30C.GL_MAP_WRITE_BIT;
+import static net.ice.curio.library.opengl.object.GLBuffer.STORAGE_BUFFER;
 
 public class ParticleSystem {
 
@@ -23,18 +21,20 @@ public class ParticleSystem {
 
 	private static ParticleSystem INSTANCE;
 
-	private GLBuffer particleBuffer;
+	private Buffer particleBuffer;
 	private Struct particleStruct;
 
-	public ParticleSystem() {
+	public ParticleSystem(GraphicsContext context) {
 		this.particleStruct = new Struct(StructType.STD430) {
 			@Override
 			public Class<?> getRecord() {
 				return Particle.class;
 			}
 		};
-		this.particleBuffer = new GLBuffer(particleStruct.getStride() * 10000L, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
-		particleBuffer.bind(GL_SHADER_STORAGE_BUFFER, 9);
+		this.particleBuffer = Buffer.BufferAllocator.createBuffer(context)
+				.storageBuffer()
+				.allocate(particleStruct.getStride() * 10000L);
+		particleBuffer.bind(STORAGE_BUFFER, 9);
 	}
 
 	public int lastUsedParticle = 0;
@@ -59,19 +59,17 @@ public class ParticleSystem {
 	
 	public void respawn(Entity source, Vector3f offset) {
 		Random random = new Random();
-		int rColor = random.nextInt(255);
-		int gColor = random.nextInt(255);
-		int bColor = random.nextInt(255);
+		float rColor = 0.5f + (random.nextFloat() % 100) / 100.0f;
 
 		int idx = firstUnusedParticle();
 		int base = idx * particleStruct.getStride();
-		particleBuffer.putVec4f(particleStruct.getOffset(0) + base, new RGBColor(rColor, gColor, bColor, 255).div().vec4f());
-		particleBuffer.putVec3f(particleStruct.getOffset(1) + base, source.getComponent(TransformComponent.class).getPosition().add(offset, new Vector3f()));
-		particleBuffer.putFloat(particleStruct.getOffset(2) + base, 1.0f); //life
-		particleBuffer.putVec3f(particleStruct.getOffset(3) + base, PhysicsUtil.randomVelocity(5f));
-		particleBuffer.putFloat(particleStruct.getOffset(4) + base, 4); //collision size
-		particleBuffer.putVec2f(particleStruct.getOffset(5) + base, new Vector2f(1,1));
-		particleBuffer.putInt(particleStruct.getOffset(6) + base, 0);
+//		particleBuffer.putVec4f(particleStruct.getOffset(0) + base, new RGBColor(rColor + 25, rColor + 5, rColor + 100, 1).div().vec4f());
+//		particleBuffer.putVec3f(particleStruct.getOffset(1) + base, source.getComponent(TransformComponent.class).getPosition().add(offset, new Vector3f()));
+//		particleBuffer.putFloat(particleStruct.getOffset(2) + base, 1.0f); //life
+//		particleBuffer.putVec3f(particleStruct.getOffset(3) + base, PhysicsUtil.randomVelocity(5f));
+//		particleBuffer.putFloat(particleStruct.getOffset(4) + base, 4); //collision size
+//		particleBuffer.putVec2f(particleStruct.getOffset(5) + base, new Vector2f(1,1));
+//		particleBuffer.putInt(particleStruct.getOffset(6) + base, 0);
 
 		particleCount++;
 	}
@@ -94,7 +92,8 @@ public class ParticleSystem {
 	private float readLife(int index) {
 		int base = index * particleStruct.getStride();
 
-		return particleBuffer.readFloat(particleStruct.getOffset(2) + base);
+		//return particleBuffer.readFloat(particleStruct.getOffset(2) + base);
+		return 0;
 	}
 
 	public int getParticleCount() {
@@ -105,10 +104,14 @@ public class ParticleSystem {
 		this.particleCount = particleCount;
 	}
 
-	public static ParticleSystem getInstance() {
+	public static ParticleSystem getInstance(GraphicsContext context) {
 		if(INSTANCE == null) {
-			INSTANCE = new ParticleSystem();
+			INSTANCE = new ParticleSystem(context);
 		}
+		return INSTANCE;
+	}
+
+	public static ParticleSystem getInstance() {
 		return INSTANCE;
 	}
 

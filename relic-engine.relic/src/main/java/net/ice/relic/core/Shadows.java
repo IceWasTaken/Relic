@@ -73,14 +73,14 @@ public class Shadows {
             float splitDist = cascadeSplits[i];
 
             Vector3f[] frustumCorners = new Vector3f[]{
-                    new Vector3f(-1.0f,  1.0f, -1.0f),
-                    new Vector3f( 1.0f,  1.0f, -1.0f),
-                    new Vector3f( 1.0f, -1.0f, -1.0f),
-                    new Vector3f(-1.0f, -1.0f, -1.0f),
+                    new Vector3f(-1.0f, 1.0f, 0.0f),
+                    new Vector3f(1.0f, 1.0f, 0.0f),
+                    new Vector3f(1.0f, -1.0f, 0.0f),
+                    new Vector3f(-1.0f, -1.0f, 0.0f),
 
-                    new Vector3f(-1.0f,  1.0f, 1.0f),
-                    new Vector3f( 1.0f,  1.0f, 1.0f),
-                    new Vector3f( 1.0f, -1.0f, 1.0f),
+                    new Vector3f(-1.0f, 1.0f, 1.0f),
+                    new Vector3f(1.0f, 1.0f, 1.0f),
+                    new Vector3f(1.0f, -1.0f, 1.0f),
                     new Vector3f(-1.0f, -1.0f, 1.0f),
             };
 
@@ -127,7 +127,6 @@ public class Shadows {
             Matrix4f lightOrthoMatrix = new Matrix4f().ortho
                     (minExtents.x, maxExtents.x, minExtents.y, maxExtents.y, 0.0f, maxExtents.z - minExtents.z, true);
 
-
             // Stabilize shadow
             int shadowMapSize = 4096;
             Vector4f shadowOrigin = new Vector4f(0.0f, 0.0f, 0.0f, 1.0f);
@@ -151,6 +150,28 @@ public class Shadows {
 
             lastSplitDist = cascadeSplits[i];
         }
+    }
+
+    private List<Vector4f> getFrustumCornersWS(Matrix4f projectionMatrix, Matrix4f viewMatrix) {
+        final Matrix4f inverseProjectionViewMatrix = new Matrix4f(projectionMatrix).mul(viewMatrix).invert();
+
+        List<Vector4f> frustumCorners = new ArrayList<>();
+        for (int x = 0; x < 2; x++) {
+            for (int y = 0; y < 2; y++) {
+                for (int z = 0; z < 2; z++) {
+                    final Vector4f pt = new Vector4f(
+                            2.0f * x - 1.0f,
+                            2.0f * y - 1.0f,
+                            2.0f * z - 1.0f,
+                            1.0f
+                    ).mul(inverseProjectionViewMatrix);
+
+                    frustumCorners.add(pt);
+                }
+            }
+        }
+
+        return frustumCorners;
     }
 
     public List<ShadowData> getShadowData() {
