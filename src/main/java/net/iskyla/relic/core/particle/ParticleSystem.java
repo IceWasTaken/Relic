@@ -1,0 +1,124 @@
+package net.iskyla.relic.core.particle;
+
+import net.iskyla.curio.graphics.GraphicsContext;
+import net.iskyla.curio.graphics.memory.Struct;
+import net.iskyla.curio.graphics.memory.StructType;
+import net.iskyla.curio.graphics.object.resource.Buffer;
+import net.iskyla.relic.core.ecs.entity.Entity;
+import org.joml.Random;
+import org.joml.Vector2f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
+import static net.iskyla.curio.library.opengl.object.GLBuffer.STORAGE_BUFFER;
+
+public class ParticleSystem {
+
+	private int particleCount;
+
+	private static ParticleSystem INSTANCE;
+
+	private Buffer particleBuffer;
+	private Struct particleStruct;
+
+	public ParticleSystem(GraphicsContext context) {
+		this.particleStruct = new Struct(StructType.STD430) {
+			@Override
+			public Class<?> getRecord() {
+				return Particle.class;
+			}
+		};
+		this.particleBuffer = Buffer.BufferAllocator.createBuffer(context)
+				.storageBuffer()
+				.allocate(particleStruct.getStride() * 10000L);
+		particleBuffer.bind(STORAGE_BUFFER, 9);
+	}
+
+	public int lastUsedParticle = 0;
+	public int firstUnusedParticle() {
+		for (int i = lastUsedParticle; i < particleCount; ++i) {
+			if(readLife(i) <= 0.0f) {
+				lastUsedParticle = i;
+				return i;
+			}
+		}
+
+		for(int i = 0; i < lastUsedParticle; ++i) {
+			if(readLife(i) <= 0.0f) {
+				lastUsedParticle = i;
+				return i;
+			}
+		}
+
+		lastUsedParticle = 0;
+		return 0;
+	}
+	
+	public void respawn(Entity source, Vector3f offset) {
+		Random random = new Random();
+		float rColor = 0.5f + (random.nextFloat() % 100) / 100.0f;
+
+		int idx = firstUnusedParticle();
+		int base = idx * particleStruct.getStride();
+//		particleBuffer.putVec4f(particleStruct.getOffset(0) + base, new RGBColor(rColor + 25, rColor + 5, rColor + 100, 1).div().vec4f());
+//		particleBuffer.putVec3f(particleStruct.getOffset(1) + base, source.getComponent(TransformComponent.class).getPosition().add(offset, new Vector3f()));
+//		particleBuffer.putFloat(particleStruct.getOffset(2) + base, 1.0f); //life
+//		particleBuffer.putVec3f(particleStruct.getOffset(3) + base, PhysicsUtil.randomVelocity(5f));
+//		particleBuffer.putFloat(particleStruct.getOffset(4) + base, 4); //collision size
+//		particleBuffer.putVec2f(particleStruct.getOffset(5) + base, new Vector2f(1,1));
+//		particleBuffer.putInt(particleStruct.getOffset(6) + base, 0);
+
+		particleCount++;
+	}
+
+
+//	public void respawn(Entity source, Vector3f offset) {
+//		Random random = new Random();
+//		float rColor = 0.5f + (random.nextFloat() % 100) / 100.0f;
+//
+//		Particle particle = new Particle(
+//				source.getComponent(TransformComponent.class).getPosition().add(offset, new Vector3f()),
+//				PhysicsUtil.randomVelocity(2f),
+//				new RGBColor(rColor + 25, rColor + 5, rColor + 100, 1.0f),
+//				1.0f
+//		);
+//
+//		particles.add(particle);
+//	}
+
+	private float readLife(int index) {
+		int base = index * particleStruct.getStride();
+
+		//return particleBuffer.readFloat(particleStruct.getOffset(2) + base);
+		return 0;
+	}
+
+	public int getParticleCount() {
+		return particleCount;
+	}
+
+	public void setParticleCount(int particleCount) {
+		this.particleCount = particleCount;
+	}
+
+	public static ParticleSystem getInstance(GraphicsContext context) {
+		if(INSTANCE == null) {
+			INSTANCE = new ParticleSystem(context);
+		}
+		return INSTANCE;
+	}
+
+	public static ParticleSystem getInstance() {
+		return INSTANCE;
+	}
+
+	private record Particle(
+			Vector4f color,
+			Vector3f pos,
+			Vector3f velocity,
+			Vector2f scale,
+			float life,
+			float collisionSize,
+			int dead
+	){}
+}

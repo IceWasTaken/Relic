@@ -1,6 +1,2 @@
-rootProject.name = 'relic-engine'
+rootProject.name = 'relic'
 
-include 'relic-engine.heirloom'
-include 'relic-engine.curio'
-include 'relic-engine.relic'
-include 'relic-engine.artifact'
